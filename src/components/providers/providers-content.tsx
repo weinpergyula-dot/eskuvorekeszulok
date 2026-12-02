@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ProviderRow, ProviderTile } from "./provider-tile";
@@ -108,15 +108,6 @@ function SortDropdown({ sortBy, setSortBy, fill = false }: { sortBy: SortOption;
     </div>
   );
 }
-
-/* Desktopon (lg-től) nincs lapozás: a lista görgetésre, 9-esével töltődik. */
-const DESKTOP_QUERY = "(min-width: 1024px)";
-const BATCH = 9;
-const subscribeDesktop = (cb: () => void) => {
-  const mq = window.matchMedia(DESKTOP_QUERY);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
 
 function PageSizeSelect({ pageSize, setPageSize }: { pageSize: number; setPageSize: (n: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -231,10 +222,6 @@ export function ProvidersContent({
   const [countyQuery, setCountyQuery] = useState("");
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
-  const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
-  /* Desktopon ennyi szolgáltató látszik; görgetésre 9-esével nő. */
-  const [visibleCount, setVisibleCount] = useState(BATCH);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
   /* Lapváltáskor a lista tetejére ugrunk, hogy az új oldal az elejétől
      látszódjon (a lapozó a lista alján van). A görgetés csak az új oldal
      kirajzolása után indul: ha a kártyák cseréje előtt kezdődne, a lap
@@ -290,7 +277,6 @@ export function ProvidersContent({
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
     setCurrentPage(1);
-    setVisibleCount(BATCH);
   }
 
   /* A listázás aktuális állapota. A szűrők a címsorba is bekerülnek, és a
@@ -398,17 +384,15 @@ export function ProvidersContent({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("eskuvo:count", { detail: resultCount }));
   }, [resultCount]);
-  const gridCls = viewMode === "list" ? "flex flex-col gap-3" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5";
+  const gridCls = viewMode === "list" ? "flex flex-col gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
 
   // Pagination counts featured + normal together; featured stay at the front.
   const combined = [...featured, ...sortedNormal];
   const totalPages = Math.max(1, Math.ceil(combined.length / pageSize));
   const page = Math.min(currentPage, totalPages);
-  /* Desktopon folyamatos lista (az első visibleCount elem), mobilon lapozás. */
-  const pageItems = isDesktop ? combined.slice(0, visibleCount) : combined.slice((page - 1) * pageSize, page * pageSize);
-  const hasMore = isDesktop && visibleCount < combined.length;
-  /* A meghívó-ajánlat a lista (mobilon az első oldal) legelső helyén áll. */
-  const houseOfferHere = showHouseOffer && (isDesktop || page === 1);
+  const pageItems = combined.slice((page - 1) * pageSize, page * pageSize);
+  /* A meghívó-ajánlat az első oldal legelső helyén áll. */
+  const houseOfferHere = showHouseOffer && page === 1;
   const pageNumbers = ((): (number | "…")[] => {
     if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
     const pages: (number | "…")[] = [1];
@@ -420,38 +404,6 @@ export function ProvidersContent({
   })();
 
   /* A lapozó a lista alján. */
-  /* A lista aljához érve jön a következő 9 (kicsivel előtte indul, hogy
-     ne kelljen várni rá, de nem előre). */
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || !hasMore) return;
-    const io = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) setVisibleCount((c) => c + BATCH); },
-      { rootMargin: "0px 0px 120px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasMore, visibleCount]);
-
-  /* A profilról visszatérve (#provider-<id> horgony) a kártya a 9. utáni
-     is lehet: annyit töltünk be, hogy látsszon, és odagörgetünk. */
-  const anchorDone = useRef(false);
-  const combinedIds = combined.map((p) => p.id).join(",");
-  useEffect(() => {
-    if (!isDesktop || anchorDone.current) return;
-    const m = window.location.hash.match(/^#provider-(.+)$/);
-    if (!m) { anchorDone.current = true; return; }
-    const idx = combinedIds.split(",").indexOf(m[1]);
-    if (idx < 0) { anchorDone.current = true; return; }
-    if (idx >= visibleCount) {
-      const need = Math.ceil((idx + 1) / BATCH) * BATCH;
-      const raf = requestAnimationFrame(() => setVisibleCount(need));
-      return () => cancelAnimationFrame(raf);
-    }
-    anchorDone.current = true;
-    requestAnimationFrame(() => document.getElementById(`provider-${m[1]}`)?.scrollIntoView({ block: "center" }));
-  }, [isDesktop, combinedIds, visibleCount]);
-
   const renderPager = (className: string) => totalPages > 1 ? (
     <div className={`flex items-center gap-1 flex-wrap ${className}`}>
       <button
@@ -564,6 +516,7 @@ export function ProvidersContent({
               <p className="text-lg text-gray-900">{resultCount} szolgáltató</p>
             )}
             <div className="flex items-stretch gap-2">
+              <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
               <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
               <SortDropdown sortBy={sortBy} setSortBy={setSortBy} />
             </div>
@@ -618,16 +571,7 @@ export function ProvidersContent({
               ))}
             </div>
 
-            {/* Mobilon lapozó, desktopon görgetésre töltődik a következő 9. */}
-            {!isDesktop && renderPager("justify-center mt-8")}
-            {hasMore && (
-              <div ref={loadMoreRef} className="mt-8 flex justify-center" aria-live="polite">
-                <span className="inline-flex items-center gap-2 text-sm text-gray-500">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#84AAA6]/30 border-t-[#84AAA6]" />
-                  További szolgáltatók betöltése…
-                </span>
-              </div>
-            )}
+            {renderPager("justify-center mt-8")}
           </>
         )}
       </div>
