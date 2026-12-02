@@ -3,279 +3,208 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { preload } from "react-dom";
-import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
 import { useIsLoggedIn } from "@/components/providers/masked-contact";
+import { MiniPhone } from "@/components/providers/meghivo-promo-card";
 
 /**
- * A főoldal bannere. A felépítés, a méretezés és a megjelenítő elemek
- * (ajánlatkártya, képkeret, vetítésvezérlő, beúszó mozgás) a /yettel_web
- * bannerének mintájára készültek – csak a színek és a tartalom mások.
+ * A főoldal desktop bannere (mobilon a MobileHeroBanner fut).
  *
- * Két dia váltakozik: a szolgáltatói köszöntő (kivágott menyasszony) és a
- * digitális meghívó ajánlója (legyezőbe rendezett telefonok), mindkettő az
- * ezüstös bannerháttéren. Mindkettőn átfut egy fénycsík; a szövegek és a
- * gombok színét a dia témája adja.
+ * „Szerkesztőségi" elrendezés: balra kis felcím, elegáns talpas cím (a
+ * második sora dőlt, a dia kiemelő színében), leírás, gombok és egy finom
+ * információs sor; jobbra diánként igényes képkompozíció (boltíves fő fotó,
+ * átfedő kisebb fotó, üveg infókártya – a meghívós dián a meghívó-ajánlat
+ * kártyájának sötét–arany panelje a három telefonnal). Alul „01 / 04"
+ * számláló, töltődő idővonal-csíkok és lapozó gombok.
+ *
+ * Mind a négy dia folyamatosan az oldalon van ugyanabban a rácscellában (így
+ * a banner a legmagasabb dia magasságát veszi fel, és váltáskor nem ugrik
+ * az oldal); csak az aktív látszik. A képek így nem dekódolódnak újra.
  */
 
-/** A dia színvilága – a háttérhez igazodó szövegek, gombok, pöttyök. */
-type Theme = {
-  /** A szekció háttérosztálya. */
-  bg: string;
-  /** A főcím két fele. */
-  lead: string;
-  accent: string;
-  blurb: string;
-  /** Az ajánlatkártya sötét szövegszínei (hex, inline stílushoz). */
-  ink: string;
-  inkSoft: string;
-  inkFaint: string;
-  /** A kártyán lévő elsődleges gomb. */
-  cta: string;
-  ctaHover: string;
-  /** A vetítésvezérlő. */
-  ctrl: string;
-  dotActive: string;
-  dotIdle: string;
-};
+const INTERVAL_MS = 6500;
+const SERIF = "'Cormorant Garamond', Georgia, serif";
 
-/** A 3. és a 4. dia színvilága: az oldalon használt teal árnyalatok. */
-const TEAL_THEME = (bg: string): Theme => ({
-  bg,
-  lead: "text-[#84AAA6]",
-  accent: "text-gray-400",
-  blurb: "text-gray-700",
-  ink: "#456965",
-  inkSoft: "#6B7280",
-  inkFaint: "#9CA3AF",
-  cta: "#84AAA6",
-  ctaHover: "#6B8E8A",
-  ctrl: "border-[#84AAA6]/35 bg-white/70 text-[#456965]",
-  dotActive: "#456965",
-  dotIdle: "rgba(132,170,166,0.4)",
-});
+type Accent = "teal" | "gold";
 
-/** Az arany feliratú diák színvilága, a meleg pezsgő háttérrel. */
-const GOLD_THEME: Theme = {
-  bg: "hero-silver hero-foto",
-  lead: "text-[#B8925A]",
-  accent: "text-gray-400",
-  blurb: "text-gray-700",
-  ink: "#8A6A3B",
-  inkSoft: "#6B7280",
-  inkFaint: "#9CA3AF",
-  cta: "#B8925A",
-  ctaHover: "#9E7A45",
-  ctrl: "border-[#B8925A]/30 bg-white/70 text-[#8A6A3B]",
-  dotActive: "#8A6A3B",
-  dotIdle: "rgba(184, 146, 90,0.3)",
-};
-
-const THEMES: Record<string, Theme> = {
-  /* 1. dia: ezüstös háttér, sötét teal szövegekkel */
-  silver: {
-    bg: "hero-silver",
-    lead: "text-[#456965]",
-    accent: "text-[#84AAA6]",
-    blurb: "text-[#4E736F]",
-    ink: "#456965",
-    inkSoft: "#5A807B",
-    inkFaint: "#7C9C97",
-    cta: "#84AAA6",
-    ctaHover: "#6B8E8A",
-    ctrl: "border-[#456965]/25 bg-white/70 text-[#456965]",
-    dotActive: "#456965",
-    dotIdle: "rgba(69,105,101,0.28)",
+const ACCENTS: Record<Accent, { text: string; line: string; tint: string; cta: string; glow: string }> = {
+  teal: {
+    text: "#5C8480",
+    line: "#84AAA6",
+    tint: "radial-gradient(70% 90% at 85% 40%, rgba(132,170,166,0.28) 0%, rgba(132,170,166,0) 70%), radial-gradient(50% 60% at 0% 100%, rgba(132,170,166,0.14) 0%, rgba(132,170,166,0) 70%)",
+    cta: "tile-cta",
+    glow: "rgba(132,170,166,0.45)",
   },
-  /* 2. dia (meghívók): arany feliratokhoz a meleg pezsgő háttér
-     (.hero-foto, globals.css) */
-  pink: GOLD_THEME,
-  /* 3. dia (fotósok): arany, mint a meghívós dia */
-  foto: GOLD_THEME,
-  /* 4. dia (cukrászok): teal feliratokhoz az 1. dia teal háttere */
-  torta: TEAL_THEME("hero-silver"),
+  gold: {
+    text: "#9E7A45",
+    line: "#C9A46A",
+    tint: "radial-gradient(70% 90% at 85% 40%, rgba(201,164,106,0.26) 0%, rgba(201,164,106,0) 70%), radial-gradient(50% 60% at 0% 100%, rgba(201,164,106,0.14) 0%, rgba(201,164,106,0) 70%)",
+    cta: "tile-cta-gold",
+    glow: "rgba(201,164,106,0.5)",
+  },
 };
 
 type Slide = {
   key: string;
-  /** Melyik színvilágot használja (lásd THEMES). */
-  theme: keyof typeof THEMES;
-  /** Kétszínű főcím: két, egymástól elütő árnyalat. */
-  lead: string;
-  accent: string;
+  accent: Accent;
+  eyebrow: string;
+  title: string;
+  titleItalic: string;
   blurb: string;
-  alt: string;
-  offer: {
-    badge: string;
-    /** A kártya fő állítása weben. */
-    headline: string;
-    /** A csomagok felsorolása, ponttal elválasztva. */
-    packages: string;
-    /** Mobilon ez az egyetlen sor jelenik meg a kártyán. */
-    short: string;
-    cta: string;
-    href: string;
-    /** Ha meg van adva, a gomb erre a kategóriára szűri a főoldali listát. */
-    category?: string;
-  };
-  /** A dia melletti gombok (az 1. dián a kártya helyett ezek állnak). */
-  secondaryCta?: boolean;
+  cta: { label: string; href: string; category?: string; down?: boolean };
+  meta: string;
 };
 
 const SLIDES: Slide[] = [
   {
     key: "szolgaltatok",
-    theme: "silver",
-    lead: "ESKÜVŐRE",
-    accent: "KÉSZÜLSZ?",
-    blurb:
-      "Böngészd az elérhető szolgáltatókat, vagy ha szolgáltatóként látogattál el hozzánk, akkor regisztrálj!",
-    alt: "Menyasszony csokorral",
-    offer: {
-      badge: "Egy helyen",
-      headline: "Több száz szolgáltató",
-      packages: "Fotós · zenekar · vőfély · helyszín",
-      short: "Több száz szolgáltató egy helyen",
-      cta: "Megnézem",
-      href: "#kategoriak",
-    },
-    secondaryCta: true,
+    accent: "teal",
+    eyebrow: "Esküvői szolgáltatók egy helyen",
+    title: "Esküvőre",
+    titleItalic: "készülsz?",
+    blurb: "Fotósok, zenészek, vőfélyek, helyszínek és még sok más – böngéssz, hasonlíts össze, és kérj ajánlatot egyszerre több szolgáltatótól.",
+    cta: { label: "Szolgáltatók", href: "#kategoriak", down: true },
+    meta: "Fotós · zenekar · vőfély · helyszín · torta · dekor",
   },
   {
     key: "meghivo",
-    theme: "pink",
-    lead: "DIGITÁLIS",
-    accent: "MEGHÍVÓK",
-    blurb:
-      "Ti nevetekkel és történetetekkel – egyetlen linken, ami a vendégek telefonján bármikor ott van.",
-    alt: "Digitális esküvői meghívó telefonon",
-    offer: {
-      badge: "Új",
-      headline: "Csomagok elérhetőek már 14\u00a0900\u00a0Ft\u2011tól",
-      packages: "BASIC · SILVER · GOLD",
-      short: "Csomagok már 14\u00a0900\u00a0Ft\u2011tól",
-      cta: "Megnézem",
-      href: "/meghivo",
-    },
+    accent: "gold",
+    eyebrow: "Saját szolgáltatás",
+    title: "Digitális",
+    titleItalic: "meghívók",
+    blurb: "A ti nevetekkel és történetetekkel – egyetlen linken, ami a vendégek telefonján bármikor ott van, visszaszámlálóval és online visszajelzéssel.",
+    cta: { label: "Megnézem", href: "/meghivo" },
+    meta: "BASIC · SILVER · GOLD — már 14 900 Ft-tól",
   },
   {
     key: "fotos",
-    theme: "foto",
-    lead: "PILLANATOK",
-    accent: "ÖRÖKRE",
-    blurb:
-      "Az első pillantástól a hajnali táncig – találd meg a fotóst, aki a ti stílusotokban meséli el a nagy napot.",
-    alt: "Esküvői fotók: koszorúslányok, menyasszonyi frizura, menyasszony",
-    offer: {
-      badge: "Fotósok, videósok",
-      headline: "Esküvői fotósok és videósok egy helyen",
-      packages: "Kreatív fotó · jegyesfotózás · esküvői film",
-      short: "Fotósok és videósok egy helyen",
-      cta: "Megnézem",
-      href: "#szolgaltatok",
-      category: "fotosok-videosok",
-    },
+    accent: "gold",
+    eyebrow: "Fotósok, videósok",
+    title: "Pillanatok,",
+    titleItalic: "örökre",
+    blurb: "Az első pillantástól a hajnali táncig – találd meg a fotóst, aki a ti stílusotokban meséli el a nagy napot.",
+    cta: { label: "Fotósok", href: "#szolgaltatok", category: "fotosok-videosok" },
+    meta: "Kreatív fotó · jegyesfotózás · esküvői film",
   },
   {
     key: "torta",
-    theme: "torta",
-    lead: "ÉDES",
-    accent: "KEZDET",
-    blurb:
-      "A torta a nagy nap egyik legszebb pillanata – találd meg a cukrászt, aki megálmodja és elkészíti.",
-    alt: "Emeletes esküvői torta rózsákkal",
-    offer: {
-      badge: "Torták, sütemények",
-      headline: "Esküvői torták és sütemények egy helyen",
-      packages: "Emeletes torta · sütibár · macaron",
-      short: "Cukrászok egy helyen",
-      cta: "Megnézem",
-      href: "#szolgaltatok",
-      category: "torta-sutemeny",
-    },
+    accent: "teal",
+    eyebrow: "Torták, sütemények",
+    title: "Édes",
+    titleItalic: "kezdet",
+    blurb: "A torta a nagy nap egyik legszebb pillanata – találd meg a cukrászt, aki megálmodja és elkészíti.",
+    cta: { label: "Cukrászok", href: "#szolgaltatok", category: "torta-sutemeny" },
+    meta: "Emeletes torta · sütibár · macaron",
   },
 ];
 
-/** A 4. dia tortafotója (előtöltéshez is). */
-const HERO_CAKE_IMAGE = "/meghivo-silver/g3.webp";
-
-/** A 3. dia előhívott fotói (előtöltéshez is). */
-const HERO_PHOTO_IMAGES = [
-  "/meghivo-silver/g2.webp",
+/** Minden kép, ami a banneren megjelenik (előtöltéshez és a rejtett tartóhoz). */
+const HERO_IMAGES = [
+  "/hero-m/eskuvo.webp",
+  "/hero-m/virag.webp",
+  "/hero-m/fotos.webp",
   "/meghivo-silver/g6.webp",
-  "/meghivo-silver/g5.webp",
+  "/meghivo-silver/g3.webp",
+  "/hero-m/torta-par.webp",
+  "/meghivo/slide-basic.webp",
+  "/meghivo/slide-gold.webp",
+  "/meghivo/slide-silver.webp",
 ];
 
-/** Egy előhívott, polaroidszerű fotó a 3. dián (alul szélesebb fehér sávval). */
-function PhotoPrint({ src, alt, className = "", pinned = false }: { src: string; alt: string; className?: string; pinned?: boolean }) {
+/* ── Képkompozíció építőelemei ─────────────────────────────────────────── */
+
+/** Nagy, boltíves keretű fő fotó. */
+function ArchPhoto({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
   return (
-    <div className={`relative shrink-0 bg-white p-[4%] pb-[16%] shadow-[0_24px_40px_-18px_rgba(60,40,20,0.55)] ring-1 ring-black/5 ${className}`}>
+    <div
+      className={`overflow-hidden bg-white shadow-[0_40px_70px_-35px_rgba(30,40,38,0.55)] ring-1 ring-black/5 ${className}`}
+      /* Boltív: felül félkör (a szélesség fele vízszintesen, a magasság ~35%-a
+         függőlegesen), alul enyhe lekerekítés – külön megadva, hogy a böngésző
+         ne skálázza le az alsó sarkokat. */
+      style={{ borderRadius: "50% 50% 36px 36px / 35% 35% 36px 36px" }}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} decoding="sync" className="block aspect-[4/5] w-full object-cover" />
-      {/* Rajzszög a fotó tetején, középen: fényes arany fej árnyékkal */}
-      {pinned && (
-        <span
-          aria-hidden
-          className="absolute -top-2 left-1/2 z-10 h-4 w-4 -translate-x-1/2 rounded-full shadow-[1px_3px_4px_rgba(60,40,20,0.45)]"
-          style={{ background: "radial-gradient(circle at 35% 30%, #FFF4DC 0%, #D9B26F 35%, #A9824B 70%, #7A5A2E 100%)" }}
-        />
-      )}
+      <img src={src} alt={alt} decoding="sync" className="block h-full w-full object-cover" />
     </div>
   );
 }
 
-const INTERVAL_MS = 6000;
-
-/** A 2. dia telefonjaiban megjelenő minták (előtöltéshez is). */
-const HERO_PHONE_IMAGES = [
-  "/meghivo/slide-basic.webp",
-  "/meghivo/slide-silver.webp",
-  "/meghivo/slide-gold.webp",
-];
-
-/* A banner összes gombja (mindkét dián) ugyanakkora: azonos magasság,
-   szélesség és betűméret. Mobilon a magasság és a betűméret a csoportos
-   ajánlatkérés gombjáéval egyezik. */
-/* A színes gombok helyett fehér, üveghatású gomb arany felirattal. */
-const GLASS_CTA =
-  "border border-[#B8925A]/30 bg-white/75 text-[#9E7A45] shadow-[0_12px_30px_-10px_rgba(110, 80, 40,0.35)] backdrop-blur-xl hover:bg-white/95";
-const CTA_SIZE =
-  "inline-flex h-12 w-[170px] items-center justify-center gap-1.5 rounded-full text-[15px] font-bold transition-colors md:h-11 md:w-[200px] md:text-base";
-
-/**
- * Egy készülék a banneren. A ház térbeli: a megdöntött telefonnak a
- * vastagsága (oldalkávája) is látszik – az előlap mögé rétegzett, azonos
- * lekerekítésű lapok adják a peremet.
- */
-function Phone({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+/** Kisebb, átfedő fotó fehér paszpartuval. */
+function InsetPhoto({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
   return (
-    <div className={`hero-phone ${className}`}>
-      {/* A ház vastagsága: az előlap mögé rétegzett, azonos lekerekítésű
-          lapok – így a perem a sarkoknál is végig lekerekített marad. */}
-      {[3, 6, 9, 12, 15].map((z) => (
-        <span
-          key={z}
-          aria-hidden
-          className="hero-phone-layer"
-          style={{ transform: `translateZ(-${z}px)` }}
-        />
-      ))}
-
-      <div className="hero-phone-face rounded-[1.5rem] bg-gray-900 p-1.5 shadow-[0_30px_55px_-20px_rgba(20,45,42,0.85)] ring-1 ring-white/20">
-        <div className="relative overflow-hidden rounded-[1.15rem] bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} width={390} height={844} decoding="sync" className="block h-auto w-full" />
-          <span
-            className="absolute left-1/2 top-1.5 h-2.5 w-11 -translate-x-1/2 rounded-full bg-gray-900"
-            aria-hidden
-          />
-          <span
-            className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/0 to-white/25"
-            aria-hidden
-          />
-        </div>
-      </div>
+    <div className={`overflow-hidden rounded-[26px] border-[6px] border-white bg-white shadow-[0_30px_50px_-25px_rgba(30,40,38,0.6)] ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} decoding="sync" className="block h-full w-full object-cover" />
     </div>
   );
+}
+
+/** Üveghatású infókártya a fotók szélén. */
+function GlassNote({ title, text, accent, className = "" }: { title: string; text: string; accent: Accent; className?: string }) {
+  return (
+    <div className={`glass-strong rounded-[20px] px-4 py-3 shadow-[0_24px_40px_-24px_rgba(30,40,38,0.55)] ${className}`}>
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ACCENTS[accent].text }}>
+        <Sparkles className="h-3.5 w-3.5" /> {title}
+      </p>
+      <p className="mt-1 text-[15px] leading-snug text-gray-800">{text}</p>
+    </div>
+  );
+}
+
+function SlideArt({ s }: { s: Slide }) {
+  switch (s.key) {
+    case "szolgaltatok":
+      return (
+        <div className="relative mx-auto h-full w-full max-w-[560px]">
+          <ArchPhoto src="/hero-m/eskuvo.webp" alt="Menyasszony virágcsokorral" className="absolute right-[6%] top-0 h-[94%] w-[58%]" />
+          <InsetPhoto src="/hero-m/virag.webp" alt="Menyasszony csokorral" className="absolute bottom-[4%] left-[6%] h-[46%] w-[34%] -rotate-[4deg]" />
+          <GlassNote accent="teal" title="Egy helyen" text="Több száz esküvői szolgáltató" className="absolute left-[2%] top-[14%] w-[44%]" />
+        </div>
+      );
+    case "meghivo":
+      return (
+        <div className="relative mx-auto h-full w-full max-w-[580px]">
+          <div
+            className="absolute inset-y-[3%] inset-x-[4%] overflow-hidden rounded-[36px] ring-1 ring-[#B8925A]/45 shadow-[0_40px_70px_-35px_rgba(40,28,10,0.8)]"
+            style={{ background: "radial-gradient(120% 80% at 50% 40%, #3A2F20 0%, #1E1912 55%, #120F0B 100%)" }}
+          >
+            <span aria-hidden className="pointer-events-none absolute left-1/2 top-[42%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C9A46A]/25 blur-3xl transform-gpu" />
+            <span aria-hidden className="pointer-events-none absolute inset-2.5 rounded-[30px] ring-1 ring-[#C9A46A]/20" />
+            <div className="absolute inset-x-0 top-[8%] bottom-[12%] flex items-center justify-center">
+              <MiniPhone src="/meghivo/slide-basic.webp" label="Basic" maxH="max-h-[340px]" className="z-0 -mr-8 translate-y-4 -rotate-[10deg]" />
+              <MiniPhone src="/meghivo/slide-gold.webp" label="Gold" maxH="max-h-[340px]" className="z-10 -translate-y-1 scale-110" />
+              <MiniPhone src="/meghivo/slide-silver.webp" label="Silver" maxH="max-h-[340px]" className="z-0 -ml-8 translate-y-4 rotate-[10deg]" />
+            </div>
+          </div>
+        </div>
+      );
+    case "fotos":
+      return (
+        <div className="relative mx-auto h-full w-full max-w-[560px]">
+          <ArchPhoto src="/hero-m/fotos.webp" alt="Menyasszony az ablakban" className="absolute left-[10%] top-0 h-[94%] w-[56%]" />
+          <InsetPhoto src="/meghivo-silver/g6.webp" alt="Mosolygó menyasszony" className="absolute bottom-[6%] right-[4%] h-[44%] w-[33%] rotate-[4deg]" />
+          <GlassNote accent="gold" title="Fotó · videó" text="Ti stílusotokban mesélt nagy nap" className="absolute right-[2%] top-[12%] w-[42%]" />
+        </div>
+      );
+    case "torta":
+      return (
+        <div className="relative mx-auto h-full w-full max-w-[560px]">
+          <ArchPhoto src="/meghivo-silver/g3.webp" alt="Emeletes esküvői torta rózsákkal" className="absolute right-[8%] top-0 h-[94%] w-[56%]" />
+          <InsetPhoto src="/hero-m/torta-par.webp" alt="Esküvői torta a párral" className="absolute bottom-[5%] left-[5%] h-[44%] w-[32%] -rotate-[4deg]" />
+          <span
+            aria-hidden
+            className="absolute left-[12%] top-[10%] grid aspect-square w-[22%] -rotate-[10deg] place-items-center rounded-full bg-[#FBF6EE] text-center text-[1.7rem] leading-[0.95] text-[#9E7A45] shadow-[0_18px_30px_-14px_rgba(110,80,40,0.55)] ring-1 ring-[#C9A46A]/50"
+            style={{ fontFamily: "'Great Vibes', cursive" }}
+          >
+            Kóstolj
+            <br />
+            bele!
+          </span>
+        </div>
+      );
+    default:
+      return null;
+  }
 }
 
 /** Figyeli, hogy a látogató kevesebb mozgást kért-e (media query). */
@@ -287,29 +216,26 @@ const subscribeReduced = (cb: () => void) => {
 };
 
 export function HeroCarousel() {
-  /* A banner képei ne várjanak: a menyasszony (az 1. dia, rögtön látszik)
-     magas prioritással, a 2. dia telefonjainak képei pedig már most
-     töltődjenek, ne csak a diaváltáskor. A preload a szerveren renderelt
-     HTML fejlécébe kerül. */
-  preload("/hero-bride-cut.webp", { as: "image", fetchPriority: "high", media: "(min-width: 768px)" });
-  for (const src of [...HERO_PHONE_IMAGES, ...HERO_PHOTO_IMAGES, HERO_CAKE_IMAGE]) preload(src, { as: "image", fetchPriority: "low", media: "(min-width: 768px)" });
+  /* A banner képei ne várjanak: az első dia magas prioritással, a többi már
+     most töltődjön, ne csak a diaváltáskor. */
+  preload("/hero-m/eskuvo.webp", { as: "image", fetchPriority: "high", media: "(min-width: 768px)" });
+  for (const src of HERO_IMAGES.slice(1)) preload(src, { as: "image", fetchPriority: "low", media: "(min-width: 768px)" });
 
   const [index, setIndex] = useState(0);
-  // Kevesebb mozgás esetén a vetítés alapból áll, de a play gombbal
-  // elindítható (az override felülírja a rendszerbeállítást).
-  const reduced = useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia(REDUCED_QUERY).matches,
-    () => false
-  );
+  // Kevesebb mozgás esetén a vetítés alapból áll, de a play gombbal indítható.
+  const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_QUERY).matches, () => false);
   const [override, setOverride] = useState<boolean | null>(null);
+  const paused = override ?? reduced;
   // A Regisztráció gomb csak kijelentkezett látogatónak jelenik meg.
   const loggedIn = useIsLoggedIn();
-  const paused = override ?? reduced;
-  const setPaused = (v: boolean) => setOverride(v);
 
-  /* Legyintéssel (swipe) is lapozható: a vízszintes elhúzás iránya dönt,
-     40px alatti mozdulat még koppintásnak számít. */
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), INTERVAL_MS);
+    return () => clearTimeout(t);
+  }, [paused, index]);
+
+  /* Érintőképernyős laptopon legyintéssel is lapozható. */
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
     touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -320,399 +246,176 @@ export function HeroCarousel() {
     if (!start) return;
     const dx = start.x - e.changedTouches[0].clientX;
     const dy = start.y - e.changedTouches[0].clientY;
-    // Függőleges görgetést ne értelmezzünk lapozásnak.
     if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-    setIndex((i) => (i + (dx > 0 ? 1 : -1) + SLIDES.length) % SLIDES.length);
+    go(dx > 0 ? 1 : -1);
   };
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), INTERVAL_MS);
-    return () => clearTimeout(t);
-  }, [paused, index]);
+  const go = (dir: number) => setIndex((i) => (i + dir + SLIDES.length) % SLIDES.length);
 
-  /* Mobilon a banner a teljes telefonképernyőt kitölti, ezért tudnia kell,
-     mekkora sáv van fölötte (figyelmeztető csík + fejléc). A szekció saját
-     dokumentumbeli pozíciója pont ezt adja meg – a méret változását (a
-     csík megjelenése, eltüntetése, elforgatás) figyeljük. */
-  const sectionRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    /* Csak a lap tetején mérünk: lejjebb görgetve a fejléc összehúzódik,
-       az abból számolt magasság pedig görgetés közben ugráltatná a bannert. */
-    const publish = () => {
-      if (window.scrollY > 0) return;
-      el.style.setProperty("--hero-top", `${Math.max(el.getBoundingClientRect().top, 0)}px`);
-    };
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(document.body);
-    window.addEventListener("resize", publish);
-    window.addEventListener("scroll", publish, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", publish);
-      window.removeEventListener("scroll", publish);
-    };
-  }, []);
-
-  /* A horgonyra mutató gomb (1. dia: „Megnézem" → #kategoriak) ne ugorjon,
-     hanem gördüljön oda. A célelem scroll-mt-20-at visel, így a ragadós
-     fejléc nem takarja el a szekció címét. A /meghivo-ra mutató gombnál a
-     függvény nem csinál semmit, marad a szokásos navigáció. */
+  /* A horgonyra mutató gomb ne ugorjon, hanem gördüljön oda; a kategória-
+     gombok előbb a listát szűrik (mint a gyorskategória-csempék). */
   const scrollToAnchor = (e: React.MouseEvent<HTMLAnchorElement>, href: string, category?: string) => {
     if (!href.startsWith("#")) return;
-    /* A 3. dia gombja előbb a fotós kategóriára szűri a listát (ugyanúgy,
-       mint a gyorskategória-csempék). */
     if (category) window.dispatchEvent(new CustomEvent("eskuvo:set-category", { detail: category }));
     const target = document.querySelector(href);
     if (!target) return;
     e.preventDefault();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    const reducedMotion = window.matchMedia(REDUCED_QUERY).matches;
+    target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
   };
 
-  const slide = SLIDES[index];
-  const t = THEMES[slide.theme];
-  const silver = slide.theme === "silver";
-
-  /* Egy dia tartalma. Mind a négy dia folyamatosan az oldalon van,
-     ugyanabban a rácscellában (így a banner a legmagasabb dia magasságát
-     veszi fel, és diaváltáskor nem ugrik meg alatta az oldal); csak az
-     aktív látszik. A diák – és a képeik – váltáskor NEM jönnek létre újra:
-     az iOS Safari az eldobott képelemeket újra dekódolja, és addig a kép
-     helye üres, a szöveg után villan be. A beúszó animáció attól indul újra,
-     hogy az aktív dia megkapja a .hero-slide-in osztályt. */
-  const renderSlide = (s: Slide, sizer: boolean) => {
-    const offer = s.offer;
-    const t = THEMES[s.theme];
-    const silver = s.theme === "silver";
-    return (
-          <div
-            key={s.key}
-            aria-hidden={sizer || undefined}
-            inert={sizer || undefined}
-            /* Mobilon mindkét dián a kép abszolút pozícióban ül (nem az húzza a
-               magasságot), ezért a dia magasságát alsó korlát adja. Álló
-               telefonon ez a képernyő magassága a banner fölötti sáv nélkül
-               (.hero-slide-fullscreen), így betöltéskor csak a banner látszik;
-               fekvőben marad a szélességhez kötött érték. A szöveg mellette,
-               függőlegesen középen fut. */
-            className={`${sizer ? "pointer-events-none opacity-0" : "hero-slide-in z-[1]"} grid hero-slide-fullscreen relative mx-auto [grid-area:1/1] w-full min-h-[calc(84vw+150px)] max-w-6xl items-end gap-3 px-4 pt-8 sm:px-6 md:min-h-0 md:grid-cols-2 md:gap-8 md:pt-10`}
-          >
-            <div
-              className={`max-w-[54%] self-center md:max-w-none ${
-                silver ? "md:-translate-y-8 md:translate-x-10" : "md:self-auto md:pb-10"
-              }`}
-            >
-              {/* A cím és a leírás a képre kerül, ha átfednek */}
-              <div className="relative z-10">
-                <h1
-                  className={`hero-title font-heading leading-tight tracking-tight sm:text-[2.725rem] md:text-[4.6rem] ${
-                    silver ? "text-[2.3125rem]" : "hero-title-boost text-[2.0625rem]"
-                  }`}
-                  style={{
-                    fontWeight: 950,
-                    // Mobilon ebből az alapméretből számol a .hero-title szabály
-                    ["--hero-title-base" as string]: silver ? "2.3125rem" : "2.0625rem",
-                  }}
-                >
-                  {/* Desktopon a két szó mindig külön sorban áll (a rövidebb
-                      címeknél is), így minden dia ugyanúgy tagolódik. */}
-                  <span className={`${t.lead} md:block`}>{s.lead}</span>{" "}
-                  <span className={`${t.accent} md:block`}>{s.accent}</span>
-                </h1>
-                <p className={`mt-3 max-w-md text-base sm:text-[1.125rem] ${t.blurb}`}>{s.blurb}</p>
-
-                {/* Az 1. dián nincs ajánlatkártya: a szöveg alatt két gomb áll –
-                    mobilon egymás alatt (a keskeny hasábnál kicsit szélesebben),
-                    weben egymás mellett. A színek mindkét méretben azonosak. */}
-                {s.secondaryCta && (
-                  <div className="mt-5 flex w-fit flex-col gap-2.5 md:mt-8 md:w-auto md:flex-row md:items-start md:gap-3">
-                    {loggedIn === false && (
-                      <Link
-                        href="/auth/register"
-                        className={`${CTA_SIZE} border border-white/70 bg-white/60 text-[#B8925A] shadow-[0_18px_50px_rgba(20,45,42,0.18)] backdrop-blur-xl hover:bg-white/80`}
-                      >
-                        Regisztráció
-                      </Link>
-                    )}
-                    <Link
-                      href={offer.href}
-                      onClick={(e) => scrollToAnchor(e, offer.href)}
-                      className={`${CTA_SIZE} ${t.cta === "#B8925A" ? GLASS_CTA : "hero-offer-cta text-white"}`}
-                      style={t.cta === "#B8925A" ? undefined : { ["--cta" as string]: t.cta, ["--cta-hover" as string]: t.ctaHover }}
-                    >
-                      {offer.cta}
-                      {/* Az 1. dián a gomb lefelé, a kategóriákhoz gördít */}
-                      <ArrowDown className="h-4 w-4" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              {/* A kiemelt ajánlat – csak a 2. dián. Mindig közvetlenül az alcím
-                  alatt áll; mobilon szélesebb a szövegoszlopnál, így ha odaér,
-                  rálóg a jobbra igazított képre (z-10 miatt a kép előtt). */}
-              {!silver && (
-                <div
-                  className={`hero-offer-card relative z-10 mt-[1.375rem] w-[13.5rem] rounded-[18px] border border-white/70 bg-white/60 p-3 shadow-[0_18px_50px_rgba(20,45,42,0.18)] backdrop-blur-xl md:static md:mt-6 md:w-full md:max-w-[320px] md:rounded-[20px] md:p-4 ${
-                    /* A 4. dián mobilon kicsit lejjebb és jobbra áll, a nagy
-                       tortakép bal alsó sarkára */
-                    s.key === "torta" ? "max-md:translate-x-4 max-md:translate-y-8" : ""
-                  }`}
-                >
-                  {/* Mobilon csak egyetlen ajánlatsor fér el, weben a badge, az
-                      ajánlat és alatta a csomagok felsorolása */}
-                  <p className="text-[15px] font-extrabold leading-snug md:hidden" style={{ color: t.ink }}>
-                    {offer.short}
-                  </p>
-
-                  <span
-                    className="hidden items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold text-white md:inline-flex md:px-3 md:py-1 md:text-sm"
-                    style={{ backgroundColor: t.ink }}
-                  >
-                    {offer.badge}
-                  </span>
-                  <h2
-                    className="mt-1.5 hidden text-base font-extrabold leading-snug md:mt-2.5 md:block md:text-[1.125rem]"
-                    style={{ color: t.ink }}
-                  >
-                    {offer.headline}
-                  </h2>
-                  <p className="mt-1 hidden md:block md:text-sm" style={{ color: t.inkSoft }}>
-                    {offer.packages}
-                  </p>
-                  <Link
-                    href={offer.href}
-                    onClick={(e) => scrollToAnchor(e, offer.href, offer.category)}
-                    className={`mt-2.5 md:mt-4 ${CTA_SIZE} ${t.cta === "#B8925A" ? GLASS_CTA : "hero-offer-cta text-white"}`}
-                    style={t.cta === "#B8925A" ? undefined : { ["--cta" as string]: t.cta, ["--cta-hover" as string]: t.ctaHover }}
-                  >
-                    {offer.cta}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Kép: a háttér már a teljes banneren fut, itt csak a kivágott
-                menyasszony, ill. a megdöntött telefonok ülnek. A keret mindkét
-                töréspontnál fix arányú, hogy a diák bannermagassága azonos legyen
-                (különben az alsó szélre igazított ajánlatkártya elmozdulna); a
-                telefonok szándékosan lelógnak az alsó élen. */}
-            <div className={`w-full self-end ${silver ? "" : "md:self-center md:pb-10"}`}>
-              <div
-                className={
-                  /* Az 1. dián mobilon a keret a saját hasábjában marad (a
-                     menyasszony így nem lóg ki a képernyő jobb szélén), csak
-                     magasabb arányú; a 2. dián a telefon kifut jobbra. */
-                  silver
-                    ? "hero-art absolute inset-y-0 right-[6%] w-[74%] md:static md:-mr-6 md:ml-0 md:aspect-[620/461] md:w-[112%] md:max-w-none md:translate-x-4 lg:-mr-10 lg:translate-x-8"
-                    : "hero-art absolute inset-y-0 -right-[14%] w-[62%] md:relative md:inset-auto md:aspect-[620/461] md:w-full md:max-w-none xl:w-[106%] xl:translate-x-4"
-                }
-              >
-                {s.key === "meghivo" ? (
-                  /* Mindhárom csomag mintája úgy látszik, mint a digitális
-                     meghívó promókártyáján: legyezőben, középen legelöl a
-                     GOLD, két oldalt megdöntve a BASIC és a SILVER.
-                     Mobilon csak egy fér el: a GOLD, térben megdöntve. */
-                  <>
-                    <div className="hero-duo absolute inset-x-0 bottom-[calc(-14%+50px)] top-0 flex items-end justify-center md:hidden">
-                      <Phone
-                        className="hero-duo-front w-[78%]"
-                        src="/meghivo/slide-gold.webp"
-                        alt={s.alt}
-                      />
-                    </div>
-                    {/* Desktopon a három telefon függőlegesen középen áll,
-                        egymástól kicsit távolabb, alattuk a csomag nevével
-                        (a promókártya címkéinek stílusában). */}
-                    <div className="absolute inset-0 hidden items-center justify-center md:flex">
-                      {(
-                        [
-                          { src: "/meghivo/slide-basic.webp", label: "Basic", color: "#6E9995", alt: "BASIC digitális esküvői meghívó telefonon", cls: "z-0 -mr-[2%] mt-[6%] w-[29%] -rotate-[9deg]" },
-                          { src: "/meghivo/slide-gold.webp", label: "Gold", color: "#99794E", alt: s.alt, cls: "z-10 w-[33%]" },
-                          { src: "/meghivo/slide-silver.webp", label: "Silver", color: "#77828F", alt: "SILVER digitális esküvői meghívó telefonon", cls: "z-0 -ml-[2%] mt-[6%] w-[29%] rotate-[9deg]" },
-                        ] as const
-                      ).map((ph) => (
-                        <div key={ph.label} className={`relative flex min-w-0 shrink-0 flex-col items-center ${ph.cls}`}>
-                          <Phone className="w-full" src={ph.src} alt={ph.alt} />
-                          {/* A címke a csomag saját színét viseli (mint a /meghivo oldalon) */}
-                          <span
-                            className="mt-3 rounded-full bg-white/80 px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-sm ring-1 backdrop-blur-sm"
-                            style={{ color: ph.color, ["--tw-ring-color" as string]: `${ph.color}55` }}
-                          >
-                            {ph.label}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : s.key === "fotos" ? (
-                  /* Három előhívott fotó: desktopon legyezőben, mintha épp
-                     kiterítették volna őket (középen, legelöl a menyasszony);
-                     mobilon egymás alatt, rajzszöggel kitűzve. */
-                  <>
-                    {/* Mobilon a fotók egymás alatt, enyhén elcsúsztatva és
-                        megdöntve, mindegyik egy rajzszöggel kitűzve. Az egész
-                        csoport kicsit balra-lejjebb tolva (a .hero-art 1,2–1,3×
-                        nagyítása miatt a 25px kb. 30–32px a képernyőn). */}
-                    <div className="absolute bottom-[2%] left-[4%] right-[24%] top-[10%] flex -translate-x-[25px] translate-y-[25px] flex-col items-center justify-center md:hidden">
-                      <PhotoPrint pinned className="z-0 -mb-[6%] w-[42%] -translate-x-[18%] -rotate-[6deg]" src="/meghivo-silver/g6.webp" alt="Mosolygó menyasszony" />
-                      <PhotoPrint pinned className="z-10 -mb-[6%] w-[42%] translate-x-[16%] rotate-[5deg]" src="/meghivo-silver/g2.webp" alt="Koszorúslányok csokrokkal" />
-                      <PhotoPrint pinned className="z-20 w-[42%] -translate-x-[10%] -rotate-[3deg]" src="/meghivo-silver/g5.webp" alt="Menyasszonyi frizura virágokkal" />
-                    </div>
-                    <div className="absolute inset-0 hidden items-center justify-center md:flex">
-                      <PhotoPrint
-                        className="z-0 -mr-[10%] mb-[6%] w-[34%] -rotate-[10deg]"
-                        src="/meghivo-silver/g2.webp"
-                        alt="Koszorúslányok csokrokkal"
-                      />
-                      <PhotoPrint
-                        className="z-10 w-[38%] rotate-[2deg]"
-                        src="/meghivo-silver/g6.webp"
-                        alt="Mosolygó menyasszony"
-                      />
-                      <PhotoPrint
-                        className="z-0 -ml-[10%] mb-[6%] w-[34%] rotate-[11deg]"
-                        src="/meghivo-silver/g5.webp"
-                        alt="Menyasszonyi frizura virágokkal"
-                      />
-                    </div>
-                  </>
-                ) : s.key === "torta" ? (
-                  /* A torta egy cukrászdai vitrin boltíves keretében, mellette
-                     kézírásos „Kóstolj bele!" matrica. Mindkét nézetben
-                     függőlegesen középen; mobilon nagyobb (a gombos rész
-                     ráérhet), desktopon magasabb arányú. */
-                  <div className="absolute inset-x-0 bottom-0 top-[14%] flex items-center justify-center md:top-0">
-                    <div className="relative w-[82%] [container-type:inline-size] md:w-[50%]">
-                      <div className="overflow-hidden rounded-t-full border-[6px] border-white bg-white shadow-[0_28px_50px_-20px_rgba(50,70,52,0.55)] ring-1 ring-black/5 md:border-[10px]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={HERO_CAKE_IMAGE} alt={s.alt} decoding="sync" className="block aspect-[3/5] w-full object-fill md:aspect-[5/7] md:object-cover" />
-                      </div>
-                      <span
-                        aria-hidden
-                        className="absolute -left-[10%] top-[8%] grid aspect-square w-[46%] rotate-[-12deg] place-items-center rounded-full bg-[#F3E8D6] text-center font-['Great_Vibes'] text-[11cqw] leading-[0.95] text-[#9E7A45] shadow-[0_10px_20px_-8px_rgba(110, 80, 40,0.5)] ring-2 ring-white md:-left-[22%] md:bottom-[14%] md:top-auto md:w-[40%] md:text-[10.5cqw]"
-                      >
-                        Kóstolj
-                        <br />
-                        bele!
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src="/hero-bride-cut.webp"
-                    alt={s.alt}
-                    fetchPriority="high"
-                    decoding="sync"
-                    className={`absolute bottom-0 block w-auto max-w-none object-contain object-bottom ${
-                      silver
-                        ? "right-0 h-[98vw] md:inset-x-0 md:mx-auto md:h-full"
-                        : "inset-x-0 mx-auto h-full"
-                    }`}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-    );
-  };
-
+  const active = SLIDES[index];
 
   return (
-    /* A háttér a fejléc mögé bújik (negatív felső margó), a két alsó sarok
-       lekerekített, alul 1px fehér elválasztóval. Mindkét dia ezüstös hátterű,
-       és mindkettőn átfut egy fénycsík. */
+    /* A háttér a fejléc mögé bújik (negatív felső margó), alul lekerekített. */
     <section
-      ref={sectionRef}
-      className={`${t.bg} relative z-20 -mt-6 overflow-hidden rounded-b-[32px] border-b border-white pt-6`}
+      className="relative z-20 -mt-6 overflow-hidden rounded-b-[32px] border-b border-white bg-[#FAF7F2] pt-6"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       aria-roledescription="carousel"
       aria-label="Főoldali banner"
     >
-      {!silver && (
-        <>
-          <span aria-hidden className="hero-blob hero-blob-1" />
-          <span aria-hidden className="hero-blob hero-blob-2" />
-        </>
-      )}
-      <span aria-hidden className="hero-sheen" />
+      {/* Diánként áttűnő, finom színes fény a háttérben */}
+      {SLIDES.map((s) => (
+        <span
+          key={s.key}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
+          style={{ background: ACCENTS[s.accent].tint, opacity: s.key === active.key ? 1 : 0 }}
+        />
+      ))}
+      {/* Halvány papírszerű fényátmenet felül */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/70 to-transparent" />
 
-      {/* Diaváltáskor a dia (a képekkel együtt) újra létrejön. Az iOS Safari
-          a már nem használt kép dekódolt változatát eldobja, és az új
-          elemnél újra dekódolja – addig a kép helye üres, a szöveg után
-          villan be. Ezért a banner összes képe láthatatlanul végig az
-          oldalon marad, a dián lévő képek pedig szinkron dekódolódnak. */}
+      {/* A banner képei végig az oldalon maradnak (rejtve), hogy váltáskor ne
+          kelljen újra dekódolni őket. */}
       <div aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0">
-        {["/hero-bride-cut.webp", ...HERO_PHONE_IMAGES, ...HERO_PHOTO_IMAGES, HERO_CAKE_IMAGE].map((src) => (
+        {HERO_IMAGES.map((src) => (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img key={src} src={src} alt="" decoding="sync" />
         ))}
       </div>
 
-      {/* A dia teljes tartalma egyben úszik be jobbról – a szöveg, az ajánlat
-          és a kép együtt mozog, így semmi nem ugrál külön. A vetítésvezérlő
-          kívül marad, az helyben áll. */}
-      <div className="grid">
-        {SLIDES.map((s) => renderSlide(s, s.key !== slide.key))}
-      </div>
+      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="grid">
+          {SLIDES.map((s) => {
+            const isActive = s.key === active.key;
+            const a = ACCENTS[s.accent];
+            return (
+              <div
+                key={s.key}
+                aria-hidden={!isActive || undefined}
+                inert={!isActive || undefined}
+                className={`[grid-area:1/1] grid min-h-[540px] grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] items-center gap-10 py-12 lg:min-h-[580px] lg:gap-14 ${
+                  isActive ? "hero-fade-in z-[1]" : "pointer-events-none opacity-0"
+                }`}
+              >
+                {/* ── Szöveg ── */}
+                <div className="max-w-[560px] pb-16">
+                  <p className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.24em]" style={{ color: a.text }}>
+                    <span className="h-px w-10" style={{ backgroundColor: a.line }} />
+                    {s.eyebrow}
+                  </p>
+                  <h1 className="mt-5 text-[64px] leading-[0.98] tracking-[-0.01em] text-[#1F2A28] lg:text-[80px]" style={{ fontFamily: SERIF, fontWeight: 500 }}>
+                    {s.title}
+                    <span className="block italic" style={{ color: a.text, fontWeight: 400 }}>
+                      {s.titleItalic}
+                    </span>
+                  </h1>
+                  <p className="mt-6 max-w-[480px] text-[17px] leading-relaxed text-gray-600 lg:text-[18px]">{s.blurb}</p>
 
-      {/* Desktopon a banner két szélén lapozó nyilak */}
-      {([
-        { dir: -1, label: "Előző dia", Icon: ChevronLeft, side: "left-4 lg:left-6" },
-        { dir: 1, label: "Következő dia", Icon: ChevronRight, side: "right-4 lg:right-6" },
-      ] as const).map(({ dir, label, Icon, side }) => (
-        <button
-          key={dir}
-          type="button"
-          onClick={() => setIndex((i) => (i + dir + SLIDES.length) % SLIDES.length)}
-          aria-label={label}
-          className={`absolute top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 cursor-pointer place-items-center rounded-full border shadow-sm backdrop-blur-md transition-colors hover:bg-white/95 md:grid ${side} ${t.ctrl}`}
-        >
-          <Icon className="h-5 w-5" />
-        </button>
-      ))}
+                  <div className="mt-8 flex flex-wrap items-center gap-3">
+                    <Link
+                      href={s.cta.href}
+                      onClick={(e) => scrollToAnchor(e, s.cta.href, s.cta.category)}
+                      className={`${a.cta} inline-flex h-12 items-center gap-2 rounded-full px-7 text-[15px] font-semibold`}
+                    >
+                      {s.cta.label}
+                      {s.cta.down ? <ArrowDown className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                    </Link>
+                    {s.key === "szolgaltatok" && loggedIn === false && (
+                      <Link
+                        href="/auth/register"
+                        className="inline-flex h-12 items-center rounded-full border border-gray-300/80 bg-white/70 px-7 text-[15px] font-semibold text-gray-800 backdrop-blur-sm transition-colors hover:bg-white"
+                      >
+                        Regisztráció
+                      </Link>
+                    )}
+                  </div>
 
-      {/* Vetítésvezérlő: pause/play és a pöttyök, amik mutatják, melyik dián
-          állunk. A banner alján: mobilon a tartalom bal széléhez igazítva,
-          md-től középre zárva. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20">
-        <div className="mx-auto flex max-w-6xl px-4 sm:px-6 md:justify-center">
-          <div className="pointer-events-auto flex items-center gap-2.5">
+                  <div className="mt-9 max-w-[480px] border-t border-black/[0.08] pt-4">
+                    <p className="text-[13px] tracking-[0.04em] text-gray-500">{s.meta}</p>
+                  </div>
+                </div>
+
+                {/* ── Képkompozíció ── */}
+                <div className="relative h-[460px] lg:h-[500px]">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transform-gpu"
+                    style={{ background: a.glow, opacity: 0.35 }}
+                  />
+                  <SlideArt s={s} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Vezérlés: számláló, idővonal-csíkok, lapozás, szünet ── */}
+        <div className="absolute bottom-8 left-6 right-6 z-10 flex max-w-[560px] items-center gap-5 lg:left-8">
+          <p className="shrink-0 text-gray-800" style={{ fontFamily: SERIF, fontVariantNumeric: "lining-nums" }}>
+            <span className="text-[28px] font-medium leading-none">{String(index + 1).padStart(2, "0")}</span>
+            <span className="ml-1 text-[15px] text-gray-400">/ {String(SLIDES.length).padStart(2, "0")}</span>
+          </p>
+          <div className="flex flex-1 items-center gap-1.5" aria-hidden>
+            {SLIDES.map((s, i) => (
+              <button
+                key={s.key}
+                type="button"
+                tabIndex={-1}
+                onClick={() => setIndex(i)}
+                className="group h-5 flex-1 cursor-pointer py-2"
+                aria-label={`${i + 1}. dia`}
+              >
+                <span className="block h-[2px] w-full overflow-hidden rounded-full bg-gray-900/10">
+                  <span
+                    key={i === index ? `run-${index}-${paused}` : "still"}
+                    className={`block h-full rounded-full ${i < index ? "w-full" : i === index ? (paused ? "w-full" : "slide-progress") : "w-0"}`}
+                    style={{
+                      backgroundColor: ACCENTS[active.accent].line,
+                      ...(i === index && !paused ? { animationDuration: `${INTERVAL_MS}ms` } : {}),
+                    }}
+                  />
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setPaused(!paused)}
+              onClick={() => setOverride(!paused)}
               aria-label={paused ? "Vetítés indítása" : "Vetítés megállítása"}
-              className={`grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-full border backdrop-blur-md ${t.ctrl}`}
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
             >
               {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
             </button>
-            <div className="flex items-center gap-1">
-              {SLIDES.map((s, i) => (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  aria-label={`${i + 1}. dia`}
-                  aria-current={i === index ? "true" : undefined}
-                  className="cursor-pointer px-0.5 py-1.5"
-                >
-                  <span
-                    className="block h-1.5 rounded-full transition-all duration-300"
-                    style={{
-                      width: i === index ? 18 : 6,
-                      backgroundColor: i === index ? t.dotActive : t.dotIdle,
-                    }}
-                  />
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label="Előző dia"
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label="Következő dia"
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </div>

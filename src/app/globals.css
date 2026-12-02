@@ -2225,3 +2225,11 @@ html.a11y-underline a { text-decoration: underline !important; }
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   }
 }
+
+/* Desktop banner: diaváltáskor lágy, alulról finoman feljövő áttűnés. */
+.hero-fade-in { animation: hero-fade-in 0.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes hero-fade-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-fade-in { animation: none; } }
