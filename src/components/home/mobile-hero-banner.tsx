@@ -19,7 +19,7 @@ import { useIsLoggedIn } from "@/components/providers/masked-contact";
 
 type Tone = "dark" | "light";
 
-type MobileSlide = {
+export type MobileSlide = {
   key: string;
   /** A háttérfotó; ha nincs, a dia saját rajzolt jelenetet kap (overlay).
       Videós diánál ez a videó állóképe (poszter), ami betöltésig látszik. */
@@ -61,7 +61,7 @@ type MobileSlide = {
   sticker?: string;
 };
 
-const SLIDES: MobileSlide[] = [
+export const SLIDES: MobileSlide[] = [
   {
     key: "eskuvo",
     img: "/hero-m/eskuvo-video.webp",
@@ -215,9 +215,9 @@ const INTERVAL_MS = 5000;
    gyúlnak ki, majd kb. 3–4 sorral lemaradva kialszanak, és alattuk már az
    új kép tűnik elő. A helyük és méretük rögzített (ál-véletlen), a
    késleltetésük a soruk magasságából jön. */
-type ShineArea = { x0: number; x1: number; y0: number; y1: number; start: number; travel: number };
+export type ShineArea = { x0: number; x1: number; y0: number; y1: number; start: number; travel: number };
 /* Alapértelmezés: a fodrász dia haja. */
-const DEFAULT_SHINE: ShineArea = { x0: 54, x1: 100, y0: 10, y1: 86, start: 1.4, travel: 2 };
+export const DEFAULT_SHINE: ShineArea = { x0: 54, x1: 100, y0: 10, y1: 86, start: 1.4, travel: 2 };
 function makeShineStars(a: ShineArea) {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -245,7 +245,7 @@ function makeShineStars(a: ShineArea) {
 /* A kócos/„előtte” kép maszkja a csillagok után ~0,5 mp-cel, velük
    egyenletes tempóban halad (globals.css .mhb-comb-before); a maszk
    helye p = 100% − határ, így a határ y0-tól y1-ig fut. */
-function shineMaskStyle(a: ShineArea): React.CSSProperties {
+export function shineMaskStyle(a: ShineArea): React.CSSProperties {
   const lag = 0.5;
   return {
     ["--wipe-from" as string]: `${100 - a.y0}%`,
@@ -255,7 +255,7 @@ function shineMaskStyle(a: ShineArea): React.CSSProperties {
   };
 }
 const SHINE_STARS_CACHE = new Map<string, ReturnType<typeof makeShineStars>>();
-function shineStars(a: ShineArea) {
+export function shineStars(a: ShineArea) {
   const key = JSON.stringify(a);
   let v = SHINE_STARS_CACHE.get(key);
   if (!v) SHINE_STARS_CACHE.set(key, (v = makeShineStars(a)));
@@ -266,7 +266,7 @@ function shineStars(a: ShineArea) {
    helye (kb. 78% / 42%) körül gyűlnek össze, majd lehullanak. Rögzített
    ál-véletlen értékek: cél (x, y %), indulási eltolás (sx, sy px), forgás,
    hullás, késleltetés, méret, szín. */
-const PETALS = (() => {
+export const PETALS = (() => {
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const colors = ["#F4B6C8", "#F7C9D6", "#EE9DB5", "#FBE3EA", "#FFFFFF", "#F2A8BF"];
@@ -976,7 +976,22 @@ const ENV_CARD_DELAY_MS = ENV_OPEN_DELAY_MS + 900;
 
 type EnvPhase = "closed" | "opening" | "card";
 
-function EnvelopeScene({ label, active }: { label: string; active: boolean }) {
+export function EnvelopeScene({
+  label,
+  active,
+  envW = ENV_W,
+  envShift,
+  shade = true,
+}: {
+  label: string;
+  active: boolean;
+  /** A boríték szélessége (CSS hossz); alapból a mobil képernyőhöz igazodik. */
+  envW?: string;
+  /** Zárva ennyivel csúszik jobbra (alapból 50vw – a desktop kártyán px). */
+  envShift?: string;
+  /** Alsó sötétítés a dia szövege alá (desktopon nem kell). */
+  shade?: boolean;
+}) {
   const [phase, setPhase] = useState<EnvPhase>("closed");
 
   useEffect(() => {
@@ -1017,7 +1032,7 @@ function EnvelopeScene({ label, active }: { label: string; active: boolean }) {
       {/* Zárva a boríték jobbra kilóg a diáról (csak a bal 2/3-a látszik);
           nyitáskor középre csúszik, és a kiemelkedő lappal együtt
           függőlegesen középen áll (globals.css .mhb-env-pos). */}
-      <div className="mhb-env-pos" style={{ "--env-w": ENV_W } as React.CSSProperties}>
+      <div className="mhb-env-pos" style={{ "--env-w": envW, ...(envShift ? { "--env-shift": envShift } : {}) } as React.CSSProperties}>
         <div className="prm-env-scene" style={{ width: "var(--env-w)" }}>
           <div className="prm-env">
             <span aria-hidden className="prm-env-rays" />
@@ -1050,7 +1065,7 @@ function EnvelopeScene({ label, active }: { label: string; active: boolean }) {
       </div>
 
       {/* Alsó sötétítés a szöveg alá */}
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "linear-gradient(180deg, rgba(24, 20, 13,0) 0%, rgba(24, 20, 13,0.85) 60%, rgba(24, 20, 13,0.95) 100%)" }} />
+      {shade && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "linear-gradient(180deg, rgba(24, 20, 13,0) 0%, rgba(24, 20, 13,0.85) 60%, rgba(24, 20, 13,0.95) 100%)" }} />}
     </div>
   );
 }

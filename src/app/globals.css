@@ -1823,7 +1823,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%) translate(calc(50vw - var(--env-w) / 6), calc(var(--env-w) * 0.26 - var(--env-lift)));
+  transform: translate(-50%, -50%) translate(calc(var(--env-shift, 50vw) - var(--env-w) / 6), calc(var(--env-w) * 0.26 - var(--env-lift)));
   transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .mhb-env:is([data-phase="opening"], [data-phase="card"]) .mhb-env-pos {

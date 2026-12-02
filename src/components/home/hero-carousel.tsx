@@ -3,237 +3,288 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { preload } from "react-dom";
-import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useIsLoggedIn } from "@/components/providers/masked-contact";
-import { MiniPhone } from "@/components/providers/meghivo-promo-card";
+import {
+  SLIDES,
+  type MobileSlide,
+  EnvelopeScene,
+  PETALS,
+  DEFAULT_SHINE,
+  shineMaskStyle,
+  shineStars,
+} from "@/components/home/mobile-hero-banner";
 
 /**
  * A főoldal desktop bannere (mobilon a MobileHeroBanner fut).
  *
- * „Szerkesztőségi" elrendezés: balra kis felcím, elegáns talpas cím (a
- * második sora dőlt, a dia kiemelő színében), leírás, gombok és egy finom
- * információs sor; jobbra diánként igényes képkompozíció (boltíves fő fotó,
- * átfedő kisebb fotó, üveg infókártya – a meghívós dián a meghívó-ajánlat
- * kártyájának sötét–arany panelje a három telefonnal). Alul „01 / 04"
- * számláló, töltődő idővonal-csíkok és lapozó gombok.
- *
- * Mind a négy dia folyamatosan az oldalon van ugyanabban a rácscellában (így
- * a banner a legmagasabb dia magasságát veszi fel, és váltáskor nem ugrik
- * az oldal); csak az aktív látszik. A képek így nem dekódolódnak újra.
+ * Balra a dia szövege a régi, vastag, nagybetűs címstílussal; jobbra egy
+ * álló, lekerekített képkártyában pontosan a mobil banner diái futnak a
+ * saját animációikkal (videó, kinyíló boríték, REC keret vakuval,
+ * csillogó átváltozás, virágszirmok, csillanások, matricák). A kártya a
+ * mobil képernyő arányát követi (kb. 390 × 760), így az animációk a képen
+ * ugyanott futnak, mint mobilon.
  */
 
-const INTERVAL_MS = 6500;
-const SERIF = "'Cormorant Garamond', Georgia, serif";
+const IMAGE_MS = 5000;
+const VIDEO_SAFETY_MS = 9000;
+/* A régi dia elsötétülésének hossza (globals.css .mobile-hero-slide-out). */
+const FADE_OUT_MS = 700;
 
-type Accent = "teal" | "gold";
-
-const ACCENTS: Record<Accent, { text: string; line: string; tint: string; cta: string; glow: string }> = {
-  teal: {
-    text: "#5C8480",
-    line: "#84AAA6",
-    tint: "radial-gradient(70% 90% at 85% 40%, rgba(132,170,166,0.28) 0%, rgba(132,170,166,0) 70%), radial-gradient(50% 60% at 0% 100%, rgba(132,170,166,0.14) 0%, rgba(132,170,166,0) 70%)",
-    cta: "tile-cta",
-    glow: "rgba(132,170,166,0.45)",
-  },
-  gold: {
-    text: "#9E7A45",
-    line: "#C9A46A",
-    tint: "radial-gradient(70% 90% at 85% 40%, rgba(201,164,106,0.26) 0%, rgba(201,164,106,0) 70%), radial-gradient(50% 60% at 0% 100%, rgba(201,164,106,0.14) 0%, rgba(201,164,106,0) 70%)",
-    cta: "tile-cta-gold",
-    glow: "rgba(201,164,106,0.5)",
-  },
+/* A képkártya mérete (a mobil képernyő aránya). */
+const CARD = {
+  md: { w: 262, h: 510 },
+  lg: { w: 300, h: 584 },
 };
 
-type Slide = {
-  key: string;
-  accent: Accent;
-  eyebrow: string;
-  title: string;
-  titleItalic: string;
-  blurb: string;
-  cta: { label: string; href: string; category?: string; down?: boolean };
-  meta: string;
-};
+const GOLDS = new Set(["#B8925A", "#9E7A45"]);
 
-const SLIDES: Slide[] = [
-  {
-    key: "szolgaltatok",
-    accent: "teal",
-    eyebrow: "Esküvői szolgáltatók egy helyen",
-    title: "Esküvőre",
-    titleItalic: "készülsz?",
-    blurb: "Fotósok, zenészek, vőfélyek, helyszínek és még sok más – böngéssz, hasonlíts össze, és kérj ajánlatot egyszerre több szolgáltatótól.",
-    cta: { label: "Szolgáltatók", href: "#kategoriak", down: true },
-    meta: "Fotós · zenekar · vőfély · helyszín · torta · dekor",
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+const DESKTOP_QUERY = "(min-width: 768px)";
+const LG_QUERY = "(min-width: 1024px)";
+const mediaStore = (q: string) => ({
+  subscribe: (cb: () => void) => {
+    const mq = window.matchMedia(q);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
   },
-  {
-    key: "meghivo",
-    accent: "gold",
-    eyebrow: "Saját szolgáltatás",
-    title: "Digitális",
-    titleItalic: "meghívók",
-    blurb: "A ti nevetekkel és történetetekkel – egyetlen linken, ami a vendégek telefonján bármikor ott van, visszaszámlálóval és online visszajelzéssel.",
-    cta: { label: "Megnézem", href: "/meghivo" },
-    meta: "BASIC · SILVER · GOLD — már 14 900 Ft-tól",
-  },
-  {
-    key: "fotos",
-    accent: "gold",
-    eyebrow: "Fotósok, videósok",
-    title: "Pillanatok,",
-    titleItalic: "örökre",
-    blurb: "Az első pillantástól a hajnali táncig – találd meg a fotóst, aki a ti stílusotokban meséli el a nagy napot.",
-    cta: { label: "Fotósok", href: "#szolgaltatok", category: "fotosok-videosok" },
-    meta: "Kreatív fotó · jegyesfotózás · esküvői film",
-  },
-  {
-    key: "torta",
-    accent: "teal",
-    eyebrow: "Torták, sütemények",
-    title: "Édes",
-    titleItalic: "kezdet",
-    blurb: "A torta a nagy nap egyik legszebb pillanata – találd meg a cukrászt, aki megálmodja és elkészíti.",
-    cta: { label: "Cukrászok", href: "#szolgaltatok", category: "torta-sutemeny" },
-    meta: "Emeletes torta · sütibár · macaron",
-  },
-];
+  get: () => window.matchMedia(q).matches,
+});
+const reducedStore = mediaStore(REDUCED_QUERY);
+const desktopStore = mediaStore(DESKTOP_QUERY);
+const lgStore = mediaStore(LG_QUERY);
 
-/** Minden kép, ami a banneren megjelenik (előtöltéshez és a rejtett tartóhoz). */
-const HERO_IMAGES = [
-  "/hero-m/eskuvo.webp",
-  "/hero-m/virag.webp",
-  "/hero-m/fotos.webp",
-  "/meghivo-silver/g6.webp",
-  "/meghivo-silver/g3.webp",
-  "/hero-m/torta-par.webp",
-  "/meghivo/slide-basic.webp",
-  "/meghivo/slide-gold.webp",
-  "/meghivo/slide-silver.webp",
-];
-
-/* ── Képkompozíció építőelemei ─────────────────────────────────────────── */
-
-/** Nagy, boltíves keretű fő fotó. */
-function ArchPhoto({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+/** A dia képi rétegei – a mobil banner animációi, szöveg nélkül. */
+function SlideVisual({
+  s,
+  i,
+  on,
+  fading,
+  animKey,
+  reduced,
+  cardW,
+  videoRef,
+  onVideoEnded,
+  onVideoMeta,
+}: {
+  s: MobileSlide;
+  i: number;
+  on: boolean;
+  fading: boolean;
+  animKey: number;
+  reduced: boolean;
+  cardW: number;
+  videoRef: (el: HTMLVideoElement | null) => void;
+  onVideoEnded: () => void;
+  onVideoMeta: (ms: number) => void;
+}) {
+  const live = on || fading;
   return (
     <div
-      className={`overflow-hidden bg-white shadow-[0_40px_70px_-35px_rgba(30,40,38,0.55)] ring-1 ring-black/5 ${className}`}
-      /* Boltív: felül félkör (a szélesség fele vízszintesen, a magasság ~35%-a
-         függőlegesen), alul enyhe lekerekítés – külön megadva, hogy a böngésző
-         ne skálázza le az alsó sarkokat. */
-      style={{ borderRadius: "50% 50% 36px 36px / 35% 35% 36px 36px" }}
+      aria-hidden={!on || undefined}
+      className={`absolute inset-0 ${on ? "mobile-hero-slide-in z-[1] opacity-100" : "mobile-hero-slide-out pointer-events-none opacity-0"}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} decoding="sync" className="block h-full w-full object-cover" />
-    </div>
-  );
-}
+      {s.video ? (
+        <video
+          ref={videoRef}
+          src={s.video}
+          poster={s.img}
+          muted
+          playsInline
+          preload="auto"
+          data-dslide={i}
+          aria-label={s.alt}
+          onEnded={onVideoEnded}
+          onLoadedMetadata={(e) => onVideoMeta(e.currentTarget.duration * 1000)}
+          className="absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: s.focus }}
+        />
+      ) : s.img && (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          key={`img-${animKey}`}
+          src={s.img}
+          alt={s.alt}
+          decoding="sync"
+          className={`absolute inset-0 h-full w-full object-cover ${live ? (s.zoomClass ?? "mobile-hero-zoom") : ""}`}
+          style={{ objectPosition: s.focus }}
+        />
+      )}
 
-/** Kisebb, átfedő fotó fehér paszpartuval. */
-function InsetPhoto({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
-  return (
-    <div className={`overflow-hidden rounded-[26px] border-[6px] border-white bg-white shadow-[0_30px_50px_-25px_rgba(30,40,38,0.6)] ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} decoding="sync" className="block h-full w-full object-cover" />
-    </div>
-  );
-}
-
-/** Üveghatású infókártya a fotók szélén. */
-function GlassNote({ title, text, accent, className = "" }: { title: string; text: string; accent: Accent; className?: string }) {
-  return (
-    <div className={`glass-strong rounded-[20px] px-4 py-3 shadow-[0_24px_40px_-24px_rgba(30,40,38,0.55)] ${className}`}>
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ACCENTS[accent].text }}>
-        <Sparkles className="h-3.5 w-3.5" /> {title}
-      </p>
-      <p className="mt-1 text-[15px] leading-snug text-gray-800">{text}</p>
-    </div>
-  );
-}
-
-function SlideArt({ s }: { s: Slide }) {
-  switch (s.key) {
-    case "szolgaltatok":
-      return (
-        <div className="relative mx-auto h-full w-full max-w-[560px]">
-          <ArchPhoto src="/hero-m/eskuvo.webp" alt="Menyasszony virágcsokorral" className="absolute right-[6%] top-0 h-[94%] w-[58%]" />
-          <InsetPhoto src="/hero-m/virag.webp" alt="Menyasszony csokorral" className="absolute bottom-[4%] left-[6%] h-[46%] w-[34%] -rotate-[4deg]" />
-          <GlassNote accent="teal" title="Egy helyen" text="Több száz esküvői szolgáltató" className="absolute left-[2%] top-[14%] w-[44%]" />
-        </div>
-      );
-    case "meghivo":
-      return (
-        <div className="relative mx-auto h-full w-full max-w-[580px]">
-          <div
-            className="absolute inset-y-[3%] inset-x-[4%] overflow-hidden rounded-[36px] ring-1 ring-[#B8925A]/45 shadow-[0_40px_70px_-35px_rgba(40,28,10,0.8)]"
-            style={{ background: "radial-gradient(120% 80% at 50% 40%, #3A2F20 0%, #1E1912 55%, #120F0B 100%)" }}
-          >
-            <span aria-hidden className="pointer-events-none absolute left-1/2 top-[42%] h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#C9A46A]/25 blur-3xl transform-gpu" />
-            <span aria-hidden className="pointer-events-none absolute inset-2.5 rounded-[30px] ring-1 ring-[#C9A46A]/20" />
-            <div className="absolute inset-x-0 top-[8%] bottom-[12%] flex items-center justify-center">
-              <MiniPhone src="/meghivo/slide-basic.webp" label="Basic" maxH="max-h-[340px]" className="z-0 -mr-8 translate-y-4 -rotate-[10deg]" />
-              <MiniPhone src="/meghivo/slide-gold.webp" label="Gold" maxH="max-h-[340px]" className="z-10 -translate-y-1 scale-110" />
-              <MiniPhone src="/meghivo/slide-silver.webp" label="Silver" maxH="max-h-[340px]" className="z-0 -ml-8 translate-y-4 rotate-[10deg]" />
-            </div>
-          </div>
-        </div>
-      );
-    case "fotos":
-      return (
-        <div className="relative mx-auto h-full w-full max-w-[560px]">
-          <ArchPhoto src="/hero-m/fotos.webp" alt="Menyasszony az ablakban" className="absolute left-[10%] top-0 h-[94%] w-[56%]" />
-          <InsetPhoto src="/meghivo-silver/g6.webp" alt="Mosolygó menyasszony" className="absolute bottom-[6%] right-[4%] h-[44%] w-[33%] rotate-[4deg]" />
-          <GlassNote accent="gold" title="Fotó · videó" text="Ti stílusotokban mesélt nagy nap" className="absolute right-[2%] top-[12%] w-[42%]" />
-        </div>
-      );
-    case "torta":
-      return (
-        <div className="relative mx-auto h-full w-full max-w-[560px]">
-          <ArchPhoto src="/meghivo-silver/g3.webp" alt="Emeletes esküvői torta rózsákkal" className="absolute right-[8%] top-0 h-[94%] w-[56%]" />
-          <InsetPhoto src="/hero-m/torta-par.webp" alt="Esküvői torta a párral" className="absolute bottom-[5%] left-[5%] h-[44%] w-[32%] -rotate-[4deg]" />
-          <span
-            aria-hidden
-            className="absolute left-[12%] top-[10%] grid aspect-square w-[22%] -rotate-[10deg] place-items-center rounded-full bg-[#FBF6EE] text-center text-[1.7rem] leading-[0.95] text-[#9E7A45] shadow-[0_18px_30px_-14px_rgba(110,80,40,0.55)] ring-1 ring-[#C9A46A]/50"
-            style={{ fontFamily: "'Great Vibes', cursive" }}
-          >
-            Kóstolj
-            <br />
-            bele!
+      {/* Csillogó átváltozás (fodrász, torta) */}
+      {s.before && s.beforeFx !== "petals" && !reduced && live && (
+        <span key={`shine-${animKey}`} aria-hidden className="absolute inset-0">
+          <span className="mhb-comb-before absolute inset-0 overflow-hidden" style={shineMaskStyle(s.shine ?? DEFAULT_SHINE)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.before} alt="" className={`absolute inset-0 h-full w-full object-cover ${s.zoomClass ?? "mobile-hero-zoom"}`} style={{ objectPosition: s.focus }} />
           </span>
-        </div>
-      );
-    default:
-      return null;
-  }
-}
+          <svg aria-hidden width="0" height="0" className="absolute">
+            <defs>
+              <radialGradient id={`dhb-shine-halo-${i}`}>
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                <stop offset="35%" stopColor="#CFE6FF" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="#9CCBFF" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+          </svg>
+          {shineStars(s.shine ?? DEFAULT_SHINE).map((st, k) => (
+            <svg
+              key={k}
+              viewBox="-12 -12 24 24"
+              className="mhb-shine-star absolute"
+              style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.size * 1.6, height: st.size * 1.6, animationDelay: `${st.delay}s` }}
+            >
+              <circle r="12" fill={`url(#dhb-shine-halo-${i})`} />
+              <path d="M0 -9 C 0.8 -2 2 -0.8 9 0 C 2 0.8 0.8 2 0 9 C -0.8 2 -2 0.8 -9 0 C -2 -0.8 -0.8 -2 0 -9 Z" fill="#FFFFFF" />
+            </svg>
+          ))}
+        </span>
+      )}
 
-/** Figyeli, hogy a látogató kevesebb mozgást kért-e (media query). */
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (cb: () => void) => {
-  const mq = window.matchMedia(REDUCED_QUERY);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
+      {/* Virágszirmok (virágos dia) */}
+      {s.before && s.beforeFx === "petals" && !reduced && live && (
+        <span key={`petals-${animKey}`} aria-hidden className="absolute inset-0 overflow-hidden">
+          <span className="mhb-petal-before absolute inset-0 overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={s.before} alt="" className={`absolute inset-0 h-full w-full object-cover ${s.zoomClass ?? "mobile-hero-zoom"}`} style={{ objectPosition: s.focus }} />
+          </span>
+          {PETALS.map((pt, k) => (
+            <span
+              key={k}
+              className="mhb-petal absolute"
+              style={{
+                left: `${pt.x}%`,
+                top: `${pt.y}%`,
+                width: pt.size,
+                height: pt.size * 1.25,
+                animationDelay: `${pt.delay}s`,
+                ["--sx" as string]: `${pt.sx}px`,
+                ["--sy" as string]: `${pt.sy}px`,
+                ["--r0" as string]: `${pt.r0}deg`,
+                ["--r1" as string]: `${pt.r1}deg`,
+                ["--fall" as string]: `${pt.fall}px`,
+              }}
+            >
+              <svg viewBox="-10 -12 20 24" className="h-full w-full">
+                <path d="M0 -11 C 7 -8 9 2 0 11 C -9 2 -7 -8 0 -11 Z" fill={pt.color} />
+                <path d="M0 -9 C 1.5 -3 1.5 3 0 9" stroke="rgba(255,255,255,0.55)" strokeWidth="0.8" fill="none" />
+              </svg>
+            </span>
+          ))}
+        </span>
+      )}
+
+      {/* Csillanások (sminkes dia) */}
+      {s.glow && !reduced && live && (
+        <span key={`glow-${animKey}`} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {s.glow.sparkles.map((sp, k) => (
+            <svg
+              key={k}
+              viewBox="-12 -12 24 24"
+              className="mhb-glow-sparkle absolute"
+              style={{ left: `${sp.x}%`, top: `${sp.y}%`, width: sp.size, height: sp.size, animationDelay: `${sp.delay}s` }}
+            >
+              <path d="M0 -12 C 1 -3 3 -1 12 0 C 3 1 1 3 0 12 C -1 3 -3 1 -12 0 C -3 -1 -1 -3 0 -12 Z" fill="#FFFDF8" />
+            </svg>
+          ))}
+        </span>
+      )}
+
+      {/* Kinyíló arany boríték (meghívós dia) */}
+      {s.overlay === "envelope" && (
+        <EnvelopeScene label={s.alt} active={on} envW={`${Math.round(cardW * 0.92)}px`} envShift={`${Math.round(cardW / 2)}px`} shade={false} />
+      )}
+
+      {/* REC keret vakuval (fotós dia) */}
+      {s.overlay === "viewfinder" && (
+        <span key={`rec-${animKey}`} aria-hidden className="absolute inset-x-5 bottom-[46%] top-16">
+          {live && <span className="mobile-hero-dim absolute inset-0" />}
+          {on && <span className="mobile-hero-flash absolute inset-0 bg-white" />}
+          {["left-0 top-0 border-l-2 border-t-2", "right-0 top-0 border-r-2 border-t-2", "bottom-0 left-0 border-b-2 border-l-2", "bottom-0 right-0 border-b-2 border-r-2"].map((c) => (
+            <span key={c} className={`absolute h-7 w-7 border-white/80 ${c}`} />
+          ))}
+          <span className="absolute left-3 top-3 flex items-center gap-1.5 text-[11px] font-bold tracking-[0.2em] text-white/90">
+            <span className="mobile-hero-rec h-2 w-2 rounded-full bg-[#FF4D4D]" />
+            REC
+          </span>
+        </span>
+      )}
+
+      {/* Matrica */}
+      {s.sticker && (
+        <span
+          key={`sticker-${s.before && s.beforeFx === "petals" ? animKey : 0}`}
+          aria-hidden
+          className={`absolute grid aspect-square w-24 rotate-[-10deg] ${s.before && s.beforeFx === "petals" && !reduced ? "mhb-sticker-pop" : ""} place-items-center whitespace-pre-line rounded-full text-center font-['Great_Vibes'] text-[1.5rem] leading-[0.95] shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] ring-2 ring-white ${
+            s.key === "torta" ? "left-4 top-[16%] bg-[#F3E8D6] text-[#9E7A45]" : "right-4 top-[14%] bg-white/90 text-[#B8925A]"
+          }`}
+        >
+          {s.sticker}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function HeroCarousel() {
-  /* A banner képei ne várjanak: az első dia magas prioritással, a többi már
-     most töltődjön, ne csak a diaváltáskor. */
-  preload("/hero-m/eskuvo.webp", { as: "image", fetchPriority: "high", media: "(min-width: 768px)" });
-  for (const src of HERO_IMAGES.slice(1)) preload(src, { as: "image", fetchPriority: "low", media: "(min-width: 768px)" });
+  /* Csak desktopon töltjük előre a diák képeit. */
+  SLIDES.forEach((s, i) => s.img && preload(s.img, { as: "image", fetchPriority: i === 0 ? "high" : "low", media: DESKTOP_QUERY }));
+  SLIDES.forEach((s) => s.before && preload(s.before, { as: "image", fetchPriority: "low", media: DESKTOP_QUERY }));
+
+  const isDesktop = useSyncExternalStore(desktopStore.subscribe, desktopStore.get, () => false);
+  const isLg = useSyncExternalStore(lgStore.subscribe, lgStore.get, () => true);
+  const reduced = useSyncExternalStore(reducedStore.subscribe, reducedStore.get, () => false);
+  const card = isLg ? CARD.lg : CARD.md;
 
   const [index, setIndex] = useState(0);
-  // Kevesebb mozgás esetén a vetítés alapból áll, de a play gombbal indítható.
-  const reduced = useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_QUERY).matches, () => false);
+  /* Az épp elhalványuló dia megtartja az animációit a sötétülés végéig;
+     minden váltásnál nő az aktiválási számláló (az animációk kulcsa). */
+  const [shownIndex, setShownIndex] = useState(0);
+  const [prevIndex, setPrevIndex] = useState<number | null>(null);
+  const [activation, setActivation] = useState(0);
+  if (shownIndex !== index) {
+    setPrevIndex(shownIndex);
+    setShownIndex(index);
+    setActivation((n) => n + 1);
+  }
+
   const [override, setOverride] = useState<boolean | null>(null);
   const paused = override ?? reduced;
-  // A Regisztráció gomb csak kijelentkezett látogatónak jelenik meg.
   const loggedIn = useIsLoggedIn();
 
+  /* Videós dia: az elejéről indul, amikor látszik; a végén lapoz. */
+  const videoEl = useRef<HTMLVideoElement | null>(null);
+  const [videoMs, setVideoMs] = useState(VIDEO_SAFETY_MS);
+  const active = SLIDES[index];
+  const isVideo = !!active.video && !reduced;
+  useEffect(() => {
+    const v = videoEl.current;
+    if (!v) return;
+    v.muted = true;
+    v.loop = paused;
+    const videoIdx = SLIDES.findIndex((s) => s.video);
+    if (index === videoIdx && !reduced) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+      return;
+    }
+    const t = setTimeout(() => v.pause(), FADE_OUT_MS + 100);
+    return () => clearTimeout(t);
+  }, [index, reduced, paused, isDesktop]);
+
+  /* Lapozás: képes diánál IMAGE_MS után, videósnál a videó végén (tartalék
+     időzítővel). */
+  const slideMs = isVideo ? Math.min(videoMs, VIDEO_SAFETY_MS) : IMAGE_MS;
   useEffect(() => {
     if (paused) return;
-    const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), INTERVAL_MS);
+    const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), isVideo ? VIDEO_SAFETY_MS : IMAGE_MS);
     return () => clearTimeout(t);
-  }, [paused, index]);
+  }, [paused, index, isVideo]);
+  const onVideoEnded = () => {
+    if (!paused && SLIDES[index].video) setIndex((i) => (i + 1) % SLIDES.length);
+  };
+
+  const go = (dir: number) => setIndex((i) => (i + dir + SLIDES.length) % SLIDES.length);
 
   /* Érintőképernyős laptopon legyintéssel is lapozható. */
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -250,24 +301,24 @@ export function HeroCarousel() {
     go(dx > 0 ? 1 : -1);
   };
 
-  const go = (dir: number) => setIndex((i) => (i + dir + SLIDES.length) % SLIDES.length);
-
-  /* A horgonyra mutató gomb ne ugorjon, hanem gördüljön oda; a kategória-
-     gombok előbb a listát szűrik (mint a gyorskategória-csempék). */
-  const scrollToAnchor = (e: React.MouseEvent<HTMLAnchorElement>, href: string, category?: string) => {
-    if (!href.startsWith("#")) return;
-    if (category) window.dispatchEvent(new CustomEvent("eskuvo:set-category", { detail: category }));
-    const target = document.querySelector(href);
-    if (!target) return;
+  /* A gomb a kategóriára szűri a listát és odagördít; kategória nélkül a
+     kategóriaválasztóhoz gördít. */
+  const onCta = (e: React.MouseEvent<HTMLAnchorElement>, s: MobileSlide) => {
+    if (s.href) return;
     e.preventDefault();
-    const reducedMotion = window.matchMedia(REDUCED_QUERY).matches;
-    target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    window.dispatchEvent(new CustomEvent("eskuvo:set-category", { detail: s.category ?? "" }));
+    const target = document.querySelector(s.category ? "#szolgaltatok" : "#kategoriak");
+    target?.scrollIntoView({ behavior: window.matchMedia(REDUCED_QUERY).matches ? "auto" : "smooth", block: "start" });
   };
 
-  const active = SLIDES[index];
+  const accentOf = (s: MobileSlide) => s.colorHover;
+  const isGold = (s: MobileSlide) => GOLDS.has(s.colorHover);
+  const tint = (s: MobileSlide) =>
+    isGold(s)
+      ? "radial-gradient(60% 90% at 78% 45%, rgba(201,164,106,0.28) 0%, rgba(201,164,106,0) 70%), radial-gradient(45% 60% at 0% 100%, rgba(201,164,106,0.14) 0%, rgba(201,164,106,0) 70%)"
+      : "radial-gradient(60% 90% at 78% 45%, rgba(132,170,166,0.30) 0%, rgba(132,170,166,0) 70%), radial-gradient(45% 60% at 0% 100%, rgba(132,170,166,0.14) 0%, rgba(132,170,166,0) 70%)";
 
   return (
-    /* A háttér a fejléc mögé bújik (negatív felső margó), alul lekerekített. */
     <section
       className="relative z-20 -mt-6 overflow-hidden rounded-b-[32px] border-b border-white bg-[#FAF7F2] pt-6"
       onTouchStart={onTouchStart}
@@ -281,92 +332,95 @@ export function HeroCarousel() {
           key={s.key}
           aria-hidden
           className="pointer-events-none absolute inset-0 transition-opacity duration-1000"
-          style={{ background: ACCENTS[s.accent].tint, opacity: s.key === active.key ? 1 : 0 }}
+          style={{ background: tint(s), opacity: s.key === active.key ? 1 : 0 }}
         />
       ))}
-      {/* Halvány papírszerű fényátmenet felül */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-white/70 to-transparent" />
 
-      {/* A banner képei végig az oldalon maradnak (rejtve), hogy váltáskor ne
-          kelljen újra dekódolni őket. */}
-      <div aria-hidden className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0">
-        {HERO_IMAGES.map((src) => (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img key={src} src={src} alt="" decoding="sync" />
-        ))}
-      </div>
-
-      <div className="relative mx-auto max-w-7xl px-6 lg:px-8">
-        <div className="grid">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-2 items-center gap-8 px-6 py-10 lg:gap-12 lg:px-8 lg:py-12">
+        {/* ── Szöveg: minden dia ugyanabban a cellában, csak az aktív látszik ── */}
+        <div className="grid self-stretch pb-14">
           {SLIDES.map((s) => {
-            const isActive = s.key === active.key;
-            const a = ACCENTS[s.accent];
+            const on = s.key === active.key;
             return (
               <div
                 key={s.key}
-                aria-hidden={!isActive || undefined}
-                inert={!isActive || undefined}
-                className={`[grid-area:1/1] grid min-h-[540px] grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] items-center gap-10 py-12 lg:min-h-[580px] lg:gap-14 ${
-                  isActive ? "hero-fade-in z-[1]" : "pointer-events-none opacity-0"
-                }`}
+                aria-hidden={!on || undefined}
+                inert={!on || undefined}
+                className={`[grid-area:1/1] flex flex-col justify-center ${on ? "mobile-hero-text z-[1]" : "pointer-events-none opacity-0"}`}
               >
-                {/* ── Szöveg ── */}
-                <div className="max-w-[560px] pb-16">
-                  <p className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.24em]" style={{ color: a.text }}>
-                    <span className="h-px w-10" style={{ backgroundColor: a.line }} />
-                    {s.eyebrow}
-                  </p>
-                  <h1 className="mt-5 text-[64px] leading-[0.98] tracking-[-0.01em] text-[#1F2A28] lg:text-[80px]" style={{ fontFamily: SERIF, fontWeight: 500 }}>
-                    {s.title}
-                    <span className="block italic" style={{ color: a.text, fontWeight: 400 }}>
-                      {s.titleItalic}
-                    </span>
-                  </h1>
-                  <p className="mt-6 max-w-[480px] text-[17px] leading-relaxed text-gray-600 lg:text-[18px]">{s.blurb}</p>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-3">
+                <p className="text-[13px] font-bold uppercase tracking-[0.22em]" style={{ color: accentOf(s) }}>
+                  {s.eyebrow}
+                </p>
+                <h1
+                  className="mt-3 font-heading text-[3.4rem] leading-[0.98] tracking-tight text-[#4A5556] lg:text-[4.6rem]"
+                  style={{ fontWeight: 950 }}
+                >
+                  {s.lead}
+                  <br />
+                  <span style={{ color: accentOf(s) }}>{s.accent}</span>
+                </h1>
+                <p className="mt-5 max-w-[30rem] text-[17px] leading-relaxed text-gray-700 lg:text-[18px]">{s.blurb}</p>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={s.href ?? (s.category ? "#szolgaltatok" : "#kategoriak")}
+                    onClick={(e) => onCta(e, s)}
+                    className={`${isGold(s) ? "tile-cta-gold" : "tile-cta"} inline-flex h-12 items-center gap-2 rounded-full px-7 text-[15px] font-bold`}
+                  >
+                    {s.cta}
+                    {s.href ? <ArrowRight className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+                  </Link>
+                  {s.key === "eskuvo" && loggedIn === false && (
                     <Link
-                      href={s.cta.href}
-                      onClick={(e) => scrollToAnchor(e, s.cta.href, s.cta.category)}
-                      className={`${a.cta} inline-flex h-12 items-center gap-2 rounded-full px-7 text-[15px] font-semibold`}
+                      href="/auth/register"
+                      className="inline-flex h-12 items-center rounded-full border border-gray-300/80 bg-white/70 px-7 text-[15px] font-bold text-gray-800 backdrop-blur-sm transition-colors hover:bg-white"
                     >
-                      {s.cta.label}
-                      {s.cta.down ? <ArrowDown className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+                      Regisztráció
                     </Link>
-                    {s.key === "szolgaltatok" && loggedIn === false && (
-                      <Link
-                        href="/auth/register"
-                        className="inline-flex h-12 items-center rounded-full border border-gray-300/80 bg-white/70 px-7 text-[15px] font-semibold text-gray-800 backdrop-blur-sm transition-colors hover:bg-white"
-                      >
-                        Regisztráció
-                      </Link>
-                    )}
-                  </div>
-
-                  <div className="mt-9 max-w-[480px] border-t border-black/[0.08] pt-4">
-                    <p className="text-[13px] tracking-[0.04em] text-gray-500">{s.meta}</p>
-                  </div>
-                </div>
-
-                {/* ── Képkompozíció ── */}
-                <div className="relative h-[460px] lg:h-[500px]">
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transform-gpu"
-                    style={{ background: a.glow, opacity: 0.35 }}
-                  />
-                  <SlideArt s={s} />
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
 
+        {/* ── Képkártya a mobil diák animációival (a jobb oldali fél közepén) ── */}
+        <div className="flex justify-center">
+        <div className="relative" style={{ width: card.w, height: card.h }}>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -inset-10 rounded-full blur-3xl transform-gpu transition-colors duration-1000"
+            style={{ background: isGold(active) ? "rgba(201,164,106,0.35)" : "rgba(132,170,166,0.35)" }}
+          />
+          {/* Mögötte két döntött lap – mélységet ad a kártyának */}
+          <span aria-hidden className="absolute inset-0 translate-x-7 rotate-[6deg] rounded-[34px] bg-white/60 ring-1 ring-black/5 shadow-[0_30px_50px_-30px_rgba(30,40,38,0.4)]" />
+          <span aria-hidden className="absolute inset-0 -translate-x-5 -rotate-[4deg] rounded-[34px] bg-white/40 ring-1 ring-black/5" />
+
+          <div className="absolute inset-0 overflow-hidden rounded-[34px] bg-black ring-1 ring-black/10 shadow-[0_40px_70px_-30px_rgba(30,40,38,0.65)]">
+            {isDesktop &&
+              SLIDES.map((s, i) => (
+                <SlideVisual
+                  key={s.key}
+                  s={s}
+                  i={i}
+                  on={i === index}
+                  fading={i === prevIndex}
+                  animKey={i === index ? activation : activation - 1}
+                  reduced={reduced}
+                  cardW={card.w}
+                  videoRef={(el) => { if (s.video) videoEl.current = el; }}
+                  onVideoEnded={onVideoEnded}
+                  onVideoMeta={(ms) => setVideoMs(ms)}
+                />
+              ))}
+          </div>
+        </div>
+        </div>
+
         {/* ── Vezérlés: számláló, idővonal-csíkok, lapozás, szünet ── */}
-        <div className="absolute bottom-8 left-6 right-6 z-10 flex max-w-[560px] items-center gap-5 lg:left-8">
-          <p className="shrink-0 text-gray-800" style={{ fontFamily: SERIF, fontVariantNumeric: "lining-nums" }}>
-            <span className="text-[28px] font-medium leading-none">{String(index + 1).padStart(2, "0")}</span>
-            <span className="ml-1 text-[15px] text-gray-400">/ {String(SLIDES.length).padStart(2, "0")}</span>
+        <div className="absolute bottom-8 left-6 z-10 flex w-[min(560px,calc(100%-3rem))] items-center gap-5 lg:left-8">
+          <p className="shrink-0 font-heading text-gray-800">
+            <span className="text-[26px] font-bold leading-none">{String(index + 1).padStart(2, "0")}</span>
+            <span className="ml-1 text-[14px] text-gray-400">/ {String(SLIDES.length).padStart(2, "0")}</span>
           </p>
           <div className="flex flex-1 items-center gap-1.5" aria-hidden>
             {SLIDES.map((s, i) => (
@@ -375,16 +429,16 @@ export function HeroCarousel() {
                 type="button"
                 tabIndex={-1}
                 onClick={() => setIndex(i)}
-                className="group h-5 flex-1 cursor-pointer py-2"
+                className="h-5 flex-1 cursor-pointer py-2"
                 aria-label={`${i + 1}. dia`}
               >
                 <span className="block h-[2px] w-full overflow-hidden rounded-full bg-gray-900/10">
                   <span
-                    key={i === index ? `run-${index}-${paused}` : "still"}
+                    key={i === index ? `run-${activation}-${paused}` : "still"}
                     className={`block h-full rounded-full ${i < index ? "w-full" : i === index ? (paused ? "w-full" : "slide-progress") : "w-0"}`}
                     style={{
-                      backgroundColor: ACCENTS[active.accent].line,
-                      ...(i === index && !paused ? { animationDuration: `${INTERVAL_MS}ms` } : {}),
+                      backgroundColor: accentOf(active),
+                      ...(i === index && !paused ? { animationDuration: `${slideMs}ms` } : {}),
                     }}
                   />
                 </span>
@@ -392,30 +446,21 @@ export function HeroCarousel() {
             ))}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setOverride(!paused)}
-              aria-label={paused ? "Vetítés indítása" : "Vetítés megállítása"}
-              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
-            >
-              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Előző dia"
-              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Következő dia"
-              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            {[
+              { label: paused ? "Vetítés indítása" : "Vetítés megállítása", onClick: () => setOverride(!paused), icon: paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" /> },
+              { label: "Előző dia", onClick: () => go(-1), icon: <ChevronLeft className="h-4 w-4" /> },
+              { label: "Következő dia", onClick: () => go(1), icon: <ChevronRight className="h-4 w-4" /> },
+            ].map((b) => (
+              <button
+                key={b.label}
+                type="button"
+                onClick={b.onClick}
+                aria-label={b.label}
+                className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-gray-900/10 bg-white/70 text-gray-700 backdrop-blur-sm transition-colors hover:bg-white"
+              >
+                {b.icon}
+              </button>
+            ))}
           </div>
         </div>
       </div>
