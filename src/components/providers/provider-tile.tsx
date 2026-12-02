@@ -303,8 +303,10 @@ export function ProviderRow({
   const [open, setOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
 
-  const cover = provider.gallery_urls?.[0] ?? provider.avatar_url;
   const rowImages = provider.gallery_urls?.length ? provider.gallery_urls : provider.avatar_url ? [provider.avatar_url] : [];
+  /* A sor képe is magától lapoz (mint a kártyán), töltődő csíkokkal. */
+  const rowShown = rowImages.slice(0, 6);
+  const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(rowShown.length);
   const rating = provider.average_rating ?? 0;
   const reviews = provider.review_count ?? 0;
   const counties = provider.counties ?? [];
@@ -317,26 +319,42 @@ export function ProviderRow({
       className="scroll-mt-24 rounded-[26px] bg-white/85 p-2 ring-1 ring-white shadow-[0_16px_34px_-24px_rgba(20,45,42,0.5)]"
     >
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => rowImages.length > 0 && setViewerAt(0)}
-          aria-label="Képek megtekintése"
-          className={cn("relative h-[92px] w-[92px] sm:h-[104px] sm:w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2]", rowImages.length > 0 && "cursor-zoom-in")}
+        <div
+          ref={cardRef}
+          {...holdHandlers}
+          className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] sm:h-[104px] sm:w-[104px] lg:h-[136px] lg:w-[136px]"
         >
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt={provider.full_name} loading="lazy" className="h-full w-full object-cover" />
+          {rowShown.length > 0 ? (
+            <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
+              {rowShown.map((src, i) => (
+                <button
+                  key={src + i}
+                  type="button"
+                  onClick={() => setViewerAt(i)}
+                  aria-label="Képek megtekintése"
+                  className="h-full w-full shrink-0 snap-center cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt={i === 0 ? provider.full_name : ""} loading="lazy" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
           ) : (
             <span className="flex h-full items-center justify-center font-heading text-3xl font-bold text-[#84AAA6]/50">
               {provider.full_name.charAt(0)}
             </span>
           )}
           {provider.featured && (
-            <span className="glass-strong absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full" title={FEATURED_LABEL[provider.featured]}>
+            <span className="glass-strong pointer-events-none absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full" title={FEATURED_LABEL[provider.featured]}>
               <Flame className={cn("h-3.5 w-3.5", FEATURED_COLOR[provider.featured])} />
             </span>
           )}
-        </button>
+          {rowShown.length > 1 && (
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent pb-1.5 pt-4">
+              <SlideBars count={rowShown.length} idx={idx} playing={playing} className="gap-0.5 [&>span]:w-3" />
+            </span>
+          )}
+        </div>
 
         <div className="min-w-0 flex-1 py-1">
           {cats.length > 0 && (

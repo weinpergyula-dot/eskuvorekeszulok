@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useSyncExternalStore } from "react";
 import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ProviderRow, ProviderTile } from "./provider-tile";
@@ -140,6 +140,14 @@ function PageSizeSelect({ pageSize, setPageSize }: { pageSize: number; setPageSi
   );
 }
 
+/* Desktopon (lg-től) a listanézet az alapértelmezett, két hasábban. */
+const DESKTOP_QUERY = "(min-width: 1024px)";
+const subscribeDesktop = (cb: () => void) => {
+  const mq = window.matchMedia(DESKTOP_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+
 function ViewToggle({ viewMode, setViewMode }: { viewMode: "grid" | "list"; setViewMode: (v: "grid" | "list") => void }) {
   // items-stretch on the parent makes these buttons match the sort button's height.
   return (
@@ -211,7 +219,11 @@ export function ProvidersContent({
     window.dispatchEvent(new CustomEvent("eskuvo:filter-state", { detail: { open: filterOpen, active: !!county } }));
   }, [filterOpen, county]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  /* A látogató választása (null = még nem választott): addig desktopon a
+     lista, mobilon a csempék az alapértelmezettek. */
+  const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
+  const [chosenView, setViewMode] = useState<"grid" | "list" | null>(null);
+  const viewMode: "grid" | "list" = chosenView ?? (isDesktop ? "list" : "grid");
   /* A véletlen sorrend magva. A profil-linkek `sor` paraméterként viszik
      magukkal, így a Vissza gomb ugyanazt a sorrendet hozza vissza. */
   const [orderSeed] = useState(() => {
@@ -384,7 +396,7 @@ export function ProvidersContent({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("eskuvo:count", { detail: resultCount }));
   }, [resultCount]);
-  const gridCls = viewMode === "list" ? "flex flex-col gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
+  const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
 
   // Pagination counts featured + normal together; featured stay at the front.
   const combined = [...featured, ...sortedNormal];
