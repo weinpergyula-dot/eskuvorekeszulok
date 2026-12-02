@@ -392,8 +392,9 @@ export function HeroCarousel() {
             style={{ background: isGold(active) ? "rgba(201,164,106,0.35)" : "rgba(132,170,166,0.35)" }}
           />
           {/* Mögötte két döntött lap – mélységet ad a kártyának */}
-          <span aria-hidden className="absolute inset-0 translate-x-7 rotate-[6deg] rounded-[34px] bg-white/60 ring-1 ring-black/5 shadow-[0_30px_50px_-30px_rgba(30,40,38,0.4)]" />
-          <span aria-hidden className="absolute inset-0 -translate-x-5 -rotate-[4deg] rounded-[34px] bg-white/40 ring-1 ring-black/5" />
+          {/* Az alsó élükről legyezőszerűen nyílnak szét, így felül tárulnak ki jobban. */}
+          <span aria-hidden className="absolute inset-0 origin-bottom translate-x-4 rotate-[10deg] rounded-[34px] bg-white/60 ring-1 ring-black/5 shadow-[0_30px_50px_-30px_rgba(30,40,38,0.4)]" />
+          <span aria-hidden className="absolute inset-0 origin-bottom -translate-x-3 -rotate-[8deg] rounded-[34px] bg-white/40 ring-1 ring-black/5" />
 
           <div className="absolute inset-0 overflow-hidden rounded-[34px] bg-black ring-1 ring-black/10 shadow-[0_40px_70px_-30px_rgba(30,40,38,0.65)]">
             {isDesktop &&
