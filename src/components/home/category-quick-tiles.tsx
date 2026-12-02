@@ -14,6 +14,8 @@ import {
   Hand,
   HeartHandshake,
   LayoutGrid,
+  Minus,
+  Plus,
   Mail,
   MapPin,
   Mic,
@@ -69,24 +71,33 @@ function Tile({
   count,
   active,
   onClick,
+  className,
+  style,
+  ariaExpanded,
 }: {
   icon: LucideIcon;
   label: string;
   count?: number;
   active?: boolean;
   onClick: () => void;
+  className?: string;
+  style?: React.CSSProperties;
+  ariaExpanded?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={ariaExpanded}
+      style={style}
       className={cn(
         /* Egyenletes, áttetsző fehér fátyol a teal sávon – ettől lesz a
            csempe világos teal; hoverre világosodik és a kerete erősödik. */
         "flex w-[116px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-[22px] border p-3 text-center transition-all duration-200 cursor-pointer sm:w-[128px] sm:p-3.5",
         active
           ? "border-white bg-white text-[#2D5854] shadow-lg"
-          : "border-white/25 bg-white/10 text-white hover:border-white/80 hover:bg-white/20"
+          : "border-white/25 bg-white/10 text-white hover:border-white/80 hover:bg-white/20",
+        className
       )}
     >
       <Icon className="h-6 w-6" strokeWidth={1.75} />
@@ -111,6 +122,13 @@ export function CategoryQuickTiles({ categoryCounts }: { categoryCounts: Record<
   }, []);
 
   const sorted = useMemo(() => orderedCategories(categoryCounts), [categoryCounts]);
+  /* Desktopon (lg-től) összecsukva: Összes + az első 6 kategória +
+     „Még több...” (pont egy sor); kibontva az összes kategória lenyílik,
+     több sorban. Mobilon és tableten marad a minden kategóriát mutató,
+     vízszintesen görgethető sor. */
+  const [expanded, setExpanded] = useState(false);
+  const top = sorted.slice(0, 6);
+  const rest = sorted.slice(6);
 
   const select = (c: string) => {
     setActive(c);
@@ -118,23 +136,52 @@ export function CategoryQuickTiles({ categoryCounts }: { categoryCounts: Record<
     document.getElementById("szolgaltatok")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const tile = (c: ServiceCategory, extra?: { className?: string; style?: React.CSSProperties }) => (
+    <Tile
+      key={c}
+      icon={TILE_ICONS[c]}
+      label={CATEGORY_LABELS[c]}
+      count={displayCount(c, categoryCounts)}
+      active={active === c}
+      onClick={() => select(c)}
+      className={extra?.className}
+      style={extra?.style}
+    />
+  );
+  const allTile = <Tile icon={LayoutGrid} label="Összes" active={!active} onClick={() => select("")} />;
+
   return (
-    /* Minden kategória egyetlen, vízszintesen görgethető sorban (a sáv
-       széléig kifut, a görgetősáv rejtett). */
-    <div className="-mx-5 mt-6 overflow-x-auto px-5 pb-1 scrollbar-none sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-      <div className="flex gap-2.5 sm:gap-3">
-        <Tile icon={LayoutGrid} label="Összes" active={!active} onClick={() => select("")} />
-        {sorted.map((c) => (
-          <Tile
-            key={c}
-            icon={TILE_ICONS[c]}
-            label={CATEGORY_LABELS[c]}
-            count={displayCount(c, categoryCounts)}
-            active={active === c}
-            onClick={() => select(c)}
-          />
-        ))}
+    <>
+      {/* Mobil és tablet: minden kategória egyetlen, vízszintesen görgethető
+          sorban (a sáv széléig kifut, a görgetősáv rejtett). */}
+      <div className="-mx-5 mt-6 overflow-x-auto px-5 pb-1 scrollbar-none sm:-mx-6 sm:px-6 lg:hidden">
+        <div className="flex gap-2.5 sm:gap-3">
+          {allTile}
+          {sorted.map((c) => tile(c))}
+        </div>
       </div>
-    </div>
+
+      {/* Desktop: egy sor „Még több...” csempével, ami lenyitja a többit;
+          az újonnan megjelenők egymás után, finoman lenyílva érkeznek
+          (globals.css .tile-drop). */}
+      <div className="mt-6 hidden flex-wrap justify-center gap-3 lg:flex">
+        {allTile}
+        {top.map((c) => tile(c))}
+        {!expanded && rest.length > 0 && (
+          <Tile icon={Plus} label="Még több..." ariaExpanded={false} onClick={() => setExpanded(true)} />
+        )}
+        {expanded && rest.map((c, k) => tile(c, { className: "tile-drop", style: { animationDelay: `${k * 35}ms` } }))}
+        {expanded && (
+          <Tile
+            icon={Minus}
+            label="Kevesebb"
+            ariaExpanded
+            onClick={() => setExpanded(false)}
+            className="tile-drop"
+            style={{ animationDelay: `${rest.length * 35}ms` }}
+          />
+        )}
+      </div>
+    </>
   );
 }
