@@ -318,11 +318,11 @@ export function ProviderRow({
       id={anchorId}
       className="scroll-mt-24 rounded-[26px] bg-white/85 p-2 ring-1 ring-white shadow-[0_16px_34px_-24px_rgba(20,45,42,0.5)]"
     >
-      <div className="relative flex items-center gap-3">
+      <div className="flex items-center gap-3">
         <div
           ref={cardRef}
           {...holdHandlers}
-          className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]"
+          className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] sm:h-[104px] sm:w-[104px] lg:h-[136px] lg:w-[136px]"
         >
           {rowShown.length > 0 ? (
             <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
@@ -356,9 +356,7 @@ export function ProviderRow({
           )}
         </div>
 
-        {/* A szöveg a teljes szélességet kapja; jobbra csak a szív és a
-            Megnézem gomb helyét hagyja ki. */}
-        <div className="min-w-0 flex-1 py-1 pr-10">
+        <div className="min-w-0 flex-1 py-1">
           {cats.length > 0 && (
             <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#5C8480]/80">
               {cats.slice(0, 2).map((c) => CATEGORY_LABELS[c] ?? c).join(" · ")}
@@ -379,34 +377,31 @@ export function ProviderRow({
               {reviews > 0 && <span className="font-normal text-[#6b7280]">({reviews})</span>}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
-          >
-            Bemutatkozás
-            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-          </button>
+          {/* Alsó sor: balra a Bemutatkozás lenyitója, jobbra a Megnézem gomb */}
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
+            >
+              Bemutatkozás
+              <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+            </button>
+            <a href={detailHref} className="tile-cta inline-flex h-8 shrink-0 items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[13px] font-semibold">
+              Megnézem
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
 
-        {/* Jobb felül a kedvenc, jobb alul (a sor szélén) a Megnézem – a
-            csempés nézet gombjának kinézetével (sötét kapszula, kerek zöld
-            nyíl). */}
         {!isOwner && (
-          <div className="absolute right-0.5 top-0.5 rounded-full bg-[#F0F6F5]">
-            <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
+          <div className="shrink-0 self-start pr-1 pt-1">
+            <div className="rounded-full bg-[#F0F6F5]">
+              <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
+            </div>
           </div>
         )}
-        <a
-            href={detailHref}
-            className="absolute bottom-0.5 right-0.5 flex items-center gap-1.5 rounded-full bg-[#26302F]/85 py-0.5 pl-3 pr-0.5 text-[12.5px] font-semibold text-white ring-1 ring-white/25 shadow-[0_8px_18px_-10px_rgba(15,26,25,0.7)] transition-colors hover:bg-[#26302F]"
-          >
-            Megnézem
-            <span className="tile-cta flex h-7 w-7 items-center justify-center rounded-full">
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </a>
       </div>
 
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
