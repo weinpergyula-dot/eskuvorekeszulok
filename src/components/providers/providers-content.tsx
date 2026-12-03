@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ProviderRow, ProviderTile } from "./provider-tile";
@@ -140,14 +140,6 @@ function PageSizeSelect({ pageSize, setPageSize }: { pageSize: number; setPageSi
   );
 }
 
-/* Desktopon (lg-től) a listanézet az alapértelmezett, két hasábban. */
-const DESKTOP_QUERY = "(min-width: 1024px)";
-const subscribeDesktop = (cb: () => void) => {
-  const mq = window.matchMedia(DESKTOP_QUERY);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
-
 function ViewToggle({ viewMode, setViewMode }: { viewMode: "grid" | "list"; setViewMode: (v: "grid" | "list") => void }) {
   // items-stretch on the parent makes these buttons match the sort button's height.
   return (
@@ -219,11 +211,8 @@ export function ProvidersContent({
     window.dispatchEvent(new CustomEvent("eskuvo:filter-state", { detail: { open: filterOpen, active: !!county } }));
   }, [filterOpen, county]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
-  /* A látogató választása (null = még nem választott): addig desktopon a
-     lista, mobilon a csempék az alapértelmezettek. */
-  const isDesktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP_QUERY).matches, () => false);
-  const [chosenView, setViewMode] = useState<"grid" | "list" | null>(null);
-  const viewMode: "grid" | "list" = chosenView ?? (isDesktop ? "list" : "grid");
+  /* A listanézet az alapértelmezett (desktopon két hasábban, mobilon egyben). */
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   /* A véletlen sorrend magva. A profil-linkek `sor` paraméterként viszik
      magukkal, így a Vissza gomb ugyanazt a sorrendet hozza vissza. */
   const [orderSeed] = useState(() => {

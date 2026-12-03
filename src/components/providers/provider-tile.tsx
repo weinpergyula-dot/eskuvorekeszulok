@@ -377,27 +377,31 @@ export function ProviderRow({
               {reviews > 0 && <span className="font-normal text-[#6b7280]">({reviews})</span>}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
-          >
-            Bemutatkozás
-            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-          </button>
+          {/* Alsó sor: balra a Bemutatkozás lenyitója, jobbra a Megnézem gomb */}
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
+            >
+              Bemutatkozás
+              <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+            </button>
+            <a href={detailHref} className="tile-cta inline-flex h-8 shrink-0 items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[13px] font-semibold">
+              Megnézem
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-center gap-2 self-stretch justify-between py-1 pr-1">
-          {!isOwner ? (
+        {!isOwner && (
+          <div className="shrink-0 self-start pr-1 pt-1">
             <div className="rounded-full bg-[#F0F6F5]">
               <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
             </div>
-          ) : <span />}
-          <a href={detailHref} aria-label="Megnézem" className="tile-cta flex h-10 w-10 items-center justify-center rounded-full">
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
