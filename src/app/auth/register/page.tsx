@@ -886,13 +886,10 @@ function RegisterContent() {
                   <GoogleIcon />
                   {loading ? "Átirányítás..." : "Regisztráció Google-lal"}
                 </button>
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-gray-200" />
-                  </div>
-                  <div className="relative flex justify-center">
-                    <span className="bg-white px-3 text-sm text-gray-400">vagy add meg manuálisan</span>
-                  </div>
+                <div className="flex items-center gap-3" role="separator">
+                  <span className="h-px flex-1 bg-gray-200" />
+                  <span className="text-sm text-gray-400">vagy add meg manuálisan</span>
+                  <span className="h-px flex-1 bg-gray-200" />
                 </div>
               </>
             )}
