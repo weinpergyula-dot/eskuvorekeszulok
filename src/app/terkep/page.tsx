@@ -7,8 +7,8 @@ import { getApprovedProviders } from "@/lib/approved-providers";
 export const revalidate = 60;
 
 export const metadata = {
-  title: "Térképes nézet",
-  description: "Esküvői szolgáltatók Magyarország térképén: válassz megyét, és nézd meg, kik vállalnak ott esküvőt.",
+  title: "Térképes keresés",
+  description: "Esküvői szolgáltatók Magyarország térképén: keress településre vagy válassz megyét, és nézd meg, kik vállalnak ott esküvőt.",
   alternates: { canonical: "https://eskuvorekeszulok.hu/terkep" },
 };
 
@@ -19,7 +19,7 @@ export default async function TerkepPage() {
 
   return (
     <div>
-      <PageHeader icon={MapIcon} title="Térképes nézet" description="Válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
+      <PageHeader icon={MapIcon} title="Térképes keresés" description="Keress rá a településre, vagy válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
       <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-16 lg:px-8">
         <Suspense fallback={<div className="min-h-[60vh]" />}>
           <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} />

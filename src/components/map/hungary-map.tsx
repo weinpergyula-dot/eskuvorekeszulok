@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MapPin } from "lucide-react";
 import { MAP_COUNTIES, MAP_HEIGHT, MAP_LAKES, MAP_RIVERS, MAP_WIDTH } from "@/lib/hungary-map";
+import type { Settlement } from "@/lib/settlements";
 import type { Provider } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +70,7 @@ function Avatar({ provider, className }: { provider: Provider; className?: strin
  */
 export function HungaryMap({
   county,
+  place,
   onSelectCounty,
   providersByCounty,
   counts,
@@ -75,6 +78,8 @@ export function HungaryMap({
   onSelectProvider,
 }: {
   county: string;
+  /** A keresett település, jelölővel a térképen. */
+  place: Settlement | null;
   onSelectCounty: (county: string) => void;
   /** Megyénként a jelölhető szolgáltatók, a helyiek elöl. */
   providersByCounty: Record<string, Provider[]>;
@@ -117,7 +122,8 @@ export function HungaryMap({
             <title>{c.name}</title>
           </path>
         ))}
-        <g className="pointer-events-none" aria-hidden>
+        {/* Mobilon csak a megyék látszanak, folyók és tavak nélkül. */}
+        <g className="pointer-events-none hidden lg:block" aria-hidden>
           {MAP_RIVERS.map((r) => (
             <path
               key={r.name}
@@ -149,13 +155,13 @@ export function HungaryMap({
           </span>
         ))}
         {MAP_COUNTIES.map(({ seat }) => seat && (
-          <div key={seat.name} className="absolute" style={at(seat.x, seat.y)}>
-            <span className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#404040] sm:h-2 sm:w-2" />
+          <div key={seat.name} className="absolute hidden lg:block" style={at(seat.x, seat.y)}>
+            <span className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#404040]" />
             <span
               className={cn(
-                "absolute left-0 -translate-x-1/2 whitespace-nowrap text-[8px] font-semibold leading-tight text-[#404040] sm:text-[12px]",
+                "absolute left-0 -translate-x-1/2 whitespace-nowrap text-[12px] font-semibold leading-tight text-[#404040]",
                 /* Budapesten a felirat felülre kerül, hogy a buborék elférjen. */
-                seat.name === "Budapest" ? "bottom-0.5 sm:bottom-1" : "top-0.5 sm:top-1",
+                seat.name === "Budapest" ? "bottom-1" : "top-1",
               )}
               style={{ textShadow: "0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff" }}
             >
@@ -168,11 +174,28 @@ export function HungaryMap({
         {!selected && MAP_COUNTIES.map((c) => (counts[c.name] ?? 0) > 0 && (
           <span
             key={c.name}
-            className="tile-cta absolute flex h-[18px] min-w-[18px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[10px] font-bold ring-1 ring-white sm:h-8 sm:min-w-8 sm:text-[15px] sm:ring-2"
+            className="tile-cta absolute hidden h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[15px] font-bold ring-2 ring-white lg:flex"
             style={at(...c.bubble)}
           >
             {counts[c.name]}
           </span>
+        ))}
+
+        {/* Mobilon: megyenév és alatta a szolgáltatók száma. A kiválasztott
+            megye nevét a lista címe mutatja, ott a jelölőké a hely. */}
+        {MAP_COUNTIES.map(({ name, compact }) => name !== county && (
+          <div
+            key={name}
+            className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-px whitespace-nowrap text-center text-[8px] font-semibold leading-[1.1] text-[#2D5854] sm:text-[12px] lg:hidden"
+            style={at(compact.x, compact.y)}
+          >
+            {compact.lines.map((line) => <span key={line}>{line}</span>)}
+            {!selected && (
+              <span className="tile-cta flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9px] font-bold sm:h-6 sm:min-w-6 sm:text-[13px]">
+                {counts[name] ?? 0}
+              </span>
+            )}
+          </div>
         ))}
       </div>
 
@@ -194,6 +217,16 @@ export function HungaryMap({
           <Avatar provider={p} className="h-[26px] w-[26px] text-xs sm:h-11 sm:w-11 sm:text-base" />
         </button>
       ))}
+
+      {/* A keresett település */}
+      {place && selected && (
+        <div className="pointer-events-none absolute z-20" style={at(place.x, place.y)}>
+          <MapPin className="absolute h-8 w-8 -translate-x-1/2 -translate-y-full fill-[#B8925A] text-white drop-shadow" strokeWidth={1.5} />
+          <span className="absolute left-0 top-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#B8925A] px-2 py-0.5 text-[12px] font-bold leading-tight text-white shadow">
+            {place.name}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

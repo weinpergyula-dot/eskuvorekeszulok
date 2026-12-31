@@ -4,12 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, LayoutGrid, MapPin, SearchX, Star, X } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
+import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
 import { ProviderRow } from "@/components/providers/provider-tile";
 import { FilterSelect } from "@/components/providers/providers-content";
-import { cn } from "@/lib/utils";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
 import { MAP_COUNTIES } from "@/lib/hungary-map";
+import { loadSettlements, type Settlement } from "@/lib/settlements";
 import { createClient } from "@/lib/supabase/client";
 import { CATEGORY_LABELS, COUNTIES, type Provider, type ServiceCategory } from "@/lib/types";
 
@@ -20,10 +21,10 @@ const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 :
 const isNationwide = (p: Provider) => (p.counties ?? []).includes(NATIONWIDE);
 
 /**
- * Térképes nézet: alapból csak a térkép látszik, teljes szélességben. A
- * térképen (vagy a legördülőben) választott megye szolgáltatói a térkép
- * mellett, mobilon alatta jelennek meg. A listanézettel
- * egyezően az országosan vállalók minden megyében számítanak.
+ * Térképes keresés: alapból csak a térkép látszik. A megye a térképen, a
+ * legördülőben vagy egy településre keresve választható; a térkép ráközelít,
+ * a szolgáltatók pedig alatta jelennek meg. A listanézettel egyezően az
+ * országosan vállalók minden megyében számítanak.
  */
 export function ProvidersMap({ providers, categoryCounts }: { providers: Provider[]; categoryCounts: Record<string, number> }) {
   const searchParams = useSearchParams();
@@ -41,6 +42,23 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
     const n = Number(searchParams.get("mutat"));
     return Number.isInteger(n) && n > PAGE ? n : PAGE;
   });
+  /* A keresett település: a térképen jelölő mutatja. A címből érkező név
+     helye csak a településlista betöltése után ismert. */
+  const [placeName, setPlaceName] = useState(() => searchParams.get("telepules") ?? "");
+  const [place, setPlace] = useState<Settlement | null>(null);
+  useEffect(() => {
+    if (!placeName || place) return;
+    let cancelled = false;
+    loadSettlements()
+      .then((all) => {
+        if (cancelled) return;
+        const found = all.find((s) => s.name === placeName && s.county === county);
+        if (found) setPlace(found);
+        else setPlaceName("");
+      })
+      .catch(() => {}); // jelölő nélkül is használható a térkép
+    return () => { cancelled = true; };
+  }, [placeName, place, county]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
@@ -55,7 +73,13 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
   }, []);
 
   const changeCategory = (c: string) => { setCategory(c); setVisible(PAGE); setActiveId(null); };
-  const changeCounty = (c: string) => { setCounty(c); setVisible(PAGE); setActiveId(null); };
+  const changeCounty = (c: string, s: Settlement | null = null) => {
+    setCounty(c);
+    setPlace(s);
+    setPlaceName(s?.name ?? "");
+    setVisible(PAGE);
+    setActiveId(null);
+  };
 
   const query = useMemo(() => {
     const qs = new URLSearchParams();
@@ -63,14 +87,21 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
     if (county) qs.set("county", county);
     return qs.toString();
   }, [category, county]);
+  /* A település csak a térkép címében szerepel, a listanézet nem ismeri. */
+  const mapQuery = useMemo(() => {
+    const qs = new URLSearchParams(query);
+    if (place) qs.set("telepules", place.name);
+    return qs.toString();
+  }, [query, place]);
 
   useEffect(() => {
     const { pathname, search } = window.location;
-    const next = query ? `?${query}` : "";
+    if (placeName && !place) return; // a település még töltődik
+    const next = mapQuery ? `?${mapQuery}` : "";
     if (next !== search) window.history.replaceState(null, "", `${pathname}${next}`);
-  }, [query]);
+  }, [mapQuery, placeName, place]);
 
-  const backQuery = new URLSearchParams(query);
+  const backQuery = new URLSearchParams(mapQuery);
   if (visible > PAGE) backQuery.set("mutat", String(visible));
   const backTo = `/terkep${backQuery.size ? `?${backQuery}` : ""}`;
 
@@ -130,6 +161,7 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
             <ArrowLeft className="h-4 w-4" /> Teljes térkép
           </button>
         )}
+        <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
         <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
         <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
         <a
@@ -140,15 +172,13 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
         </a>
       </div>
 
-      <div className={cn("grid gap-6", county && "lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8")}>
+      <div>
         {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
-        <div
-          className={cn("min-w-0", county ? "lg:sticky lg:top-24" : "mx-auto w-full")}
-          style={county ? undefined : { maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
-        >
+        <div className="mx-auto w-full" style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}>
           <div className="relative -mx-2 sm:mx-0">
             <HungaryMap
               county={county}
+              place={place}
               onSelectCounty={changeCounty}
               providersByCounty={providersByCounty}
               counts={counts}
@@ -162,13 +192,13 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
           <p className="mt-3 text-sm text-gray-600">
             {spots > 0
               ? <>A jelölők a vállalási megyét mutatják, nem pontos címet.{notPinned > 0 && ` További ${notPinned} szolgáltató a listában.`}</>
-              : "Kattints egy megyére a szolgáltatókért. A számok az országosan vállaló szolgáltatókat is tartalmazzák."}
+              : "Válassz megyét a szolgáltatókhoz. A számok az országosan vállaló szolgáltatókat is tartalmazzák."}
           </p>
         </div>
 
-        {county && <section aria-live="polite">
+        {county && <section aria-live="polite" className="mt-8">
           <h2 className="mb-4 text-[20px] font-bold text-gray-900">
-            {county === NATIONWIDE ? "Országosan vállalók" : county}
+            {county === NATIONWIDE ? "Országosan vállalók" : placeName ? `${placeName} – ${county}` : county}
             <span className="font-semibold text-gray-500"> ({total})</span>
           </h2>
           {total === 0 ? (
@@ -177,21 +207,23 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
               <p className="text-base text-gray-900">A kiválasztott szűrőkre egyelőre nincs szolgáltató.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
-              {house > 0 && <MeghivoPromoCard listView />}
-              {list.slice(0, visible).map((p) => (
-                <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
-              ))}
+            <>
+              <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+                {house > 0 && <MeghivoPromoCard listView />}
+                {list.slice(0, visible).map((p) => (
+                  <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
+                ))}
+              </div>
               {list.length > visible && (
                 <button
                   type="button"
                   onClick={() => setVisible((v) => v + PAGE)}
-                  className="btn-chat mt-1 h-11 rounded-full text-[15px] font-semibold"
+                  className="btn-chat mx-auto mt-5 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
                 >
                   Továbbiak ({list.length - visible})
                 </button>
               )}
-            </div>
+            </>
           )}
         </section>}
       </div>
