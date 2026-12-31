@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, LayoutGrid, MapPin, SearchX, Star, X } from "lucide-react";
-import { HungaryMap } from "./hungary-map";
+import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
 import { ProviderRow } from "@/components/providers/provider-tile";
 import { FilterSelect } from "@/components/providers/providers-content";
+import { cn } from "@/lib/utils";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
 import { MAP_COUNTIES } from "@/lib/hungary-map";
 import { createClient } from "@/lib/supabase/client";
@@ -19,8 +20,9 @@ const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 :
 const isNationwide = (p: Provider) => (p.counties ?? []).includes(NATIONWIDE);
 
 /**
- * Térképes nézet: a térképen (vagy a legördülőben) választott megye
- * szolgáltatói a térkép mellett, mobilon alatta jelennek meg. A listanézettel
+ * Térképes nézet: alapból csak a térkép látszik, teljes szélességben. A
+ * térképen (vagy a legördülőben) választott megye szolgáltatói a térkép
+ * mellett, mobilon alatta jelennek meg. A listanézettel
  * egyezően az országosan vállalók minden megyében számítanak.
  */
 export function ProvidersMap({ providers, categoryCounts }: { providers: Provider[]; categoryCounts: Record<string, number> }) {
@@ -98,7 +100,7 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
     [providersByCounty, house],
   );
 
-  const list = !county ? byCategory : county === NATIONWIDE ? nationwide : providersByCounty[county] ?? [];
+  const list = county === NATIONWIDE ? nationwide : providersByCounty[county] ?? [];
   const total = list.length + house;
   const active = list.find((p) => p.id === activeId);
   const spots = MAP_COUNTIES.find((c) => c.name === county)?.spots.length ?? 0;
@@ -129,8 +131,12 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
         </a>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8">
-        <div className="min-w-0 lg:sticky lg:top-24">
+      <div className={cn("grid gap-6", county && "lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-8")}>
+        {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
+        <div
+          className={cn("min-w-0", county ? "lg:sticky lg:top-24" : "mx-auto w-full")}
+          style={county ? undefined : { maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
+        >
           <div className="relative -mx-2 sm:mx-0">
             <HungaryMap
               county={county}
@@ -156,13 +162,13 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
           <p className="mt-3 text-sm text-gray-600">
             {spots > 0
               ? <>A jelölők a vállalási megyét mutatják, nem pontos címet.{notPinned > 0 && ` További ${notPinned} szolgáltató a listában.`}</>
-              : "A számok az országosan vállaló szolgáltatókat is tartalmazzák."}
+              : "Kattints egy megyére a szolgáltatókért. A számok az országosan vállaló szolgáltatókat is tartalmazzák."}
           </p>
         </div>
 
-        <section aria-live="polite">
+        {county && <section aria-live="polite">
           <h2 className="mb-4 text-[20px] font-bold text-gray-900">
-            {!county ? "Összes szolgáltató" : county === NATIONWIDE ? "Országosan vállalók" : county}
+            {county === NATIONWIDE ? "Országosan vállalók" : county}
             <span className="font-semibold text-gray-500"> ({total})</span>
           </h2>
           {total === 0 ? (
@@ -187,7 +193,7 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
               )}
             </div>
           )}
-        </section>
+        </section>}
       </div>
     </div>
   );

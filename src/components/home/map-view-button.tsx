@@ -19,7 +19,7 @@ export function MapViewButton() {
         }
         e.currentTarget.href = `/terkep${qs.size ? `?${qs}` : ""}`;
       }}
-      className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-base font-bold text-[#2D5854] shadow-lg transition-colors hover:bg-[#F0F6F5]"
+      className="tile-cta flex h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-bold"
     >
       <MapIcon className="h-5 w-5" strokeWidth={1.75} />
       Térképes nézet

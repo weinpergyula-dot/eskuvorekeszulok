@@ -10,7 +10,7 @@ type View = [number, number, number, number];
 
 const PAD = 12;
 const FULL: View = [-PAD, -PAD, MAP_WIDTH + 2 * PAD, MAP_HEIGHT + 2 * PAD];
-const ASPECT = FULL[2] / FULL[3];
+export const MAP_ASPECT = FULL[2] / FULL[3];
 const ZOOM_MS = 450;
 
 /** A megye köré illesztett kivágat, a térkép képarányával. */
@@ -18,8 +18,8 @@ function viewFor(county: string): View {
   const c = MAP_COUNTIES.find((m) => m.name === county);
   if (!c) return FULL;
   const [x, y, w, h] = c.box;
-  const width = Math.max(w * 1.2, h * 1.2 * ASPECT);
-  const height = width / ASPECT;
+  const width = Math.max(w * 1.2, h * 1.2 * MAP_ASPECT);
+  const height = width / MAP_ASPECT;
   return [x + w / 2 - width / 2, y + h / 2 - height / 2, width, height];
 }
 
@@ -61,8 +61,8 @@ function Avatar({ provider, className }: { provider: Provider; className?: strin
 }
 
 /**
- * Magyarország egyszerű térképe: megyék, megyeszékhelyek, főbb folyók és
- * tavak. Megyénként a szolgáltatók száma látszik; a kiválasztott megyére
+ * Magyarország egyszerű térképe: megyék, megyeszékhelyek, a Duna, a
+ * Tisza és a tavak. Megyénként a szolgáltatók száma látszik; a kiválasztott megyére
  * ráközelít, és ott a szolgáltatók arcképes jelölői jelennek meg.
  * A feliratok és jelölők HTML-rétegben vannak, így nagyításkor sem nőnek.
  */
@@ -90,7 +90,7 @@ export function HungaryMap({
   });
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ aspectRatio: ASPECT }}>
+    <div className="relative w-full overflow-hidden" style={{ aspectRatio: MAP_ASPECT }}>
       <svg viewBox={view.join(" ")} className="absolute inset-0 h-full w-full" role="group" aria-label="Magyarország megyéi">
         {MAP_COUNTIES.map((c) => (
           <path
@@ -118,21 +118,18 @@ export function HungaryMap({
           </path>
         ))}
         <g className="pointer-events-none" aria-hidden>
-          {MAP_RIVERS.map((r) => {
-            const major = r.name === "Duna" || r.name === "Tisza";
-            return (
-              <path
-                key={r.name}
-                d={r.d}
-                fill="none"
-                stroke="#8DBBDD"
-                strokeWidth={major ? 2.5 : 1.25}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            );
-          })}
+          {MAP_RIVERS.map((r) => (
+            <path
+              key={r.name}
+              d={r.d}
+              fill="none"
+              stroke="#8DBBDD"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
           {MAP_LAKES.map((l) => <path key={l.name} d={l.d} fill="#8DBBDD" />)}
         </g>
       </svg>
@@ -155,20 +152,16 @@ export function HungaryMap({
           </div>
         ))}
 
-        {/* Darabszám-buborékok; nagyobb kijelzőn egy arcképpel */}
-        {!selected && MAP_COUNTIES.map((c) => {
-          const count = counts[c.name] ?? 0;
-          if (!count) return null;
-          const faces = c.name === "Budapest" ? [] : (providersByCounty[c.name] ?? []).slice(0, 1);
-          return (
-            <div key={c.name} className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center" style={at(...c.bubble)}>
-              {faces.map((p) => <Avatar key={p.id} provider={p} className="-mr-2 hidden h-7 w-7 text-xs xl:flex" />)}
-              <span className="tile-cta relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold ring-1 ring-white sm:h-7 sm:min-w-7 sm:text-[13px] sm:ring-2">
-                {count}
-              </span>
-            </div>
-          );
-        })}
+        {/* Teljes nézetben megyénként csak a szolgáltatók száma látszik */}
+        {!selected && MAP_COUNTIES.map((c) => (counts[c.name] ?? 0) > 0 && (
+          <span
+            key={c.name}
+            className="tile-cta absolute flex h-[18px] min-w-[18px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[10px] font-bold ring-1 ring-white sm:h-8 sm:min-w-8 sm:text-[15px] sm:ring-2"
+            style={at(...c.bubble)}
+          >
+            {counts[c.name]}
+          </span>
+        ))}
       </div>
 
       {/* A kiválasztott megye szolgáltatói */}

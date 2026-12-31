@@ -6,7 +6,6 @@ import { CategoryQuickTiles } from "@/components/home/category-quick-tiles";
 import { ProvidersSectionTitle } from "@/components/home/providers-section-title";
 import { VisitTracker } from "@/components/home/visit-tracker";
 import { HomeLoader } from "@/components/home/home-loader";
-import { MapViewButton } from "@/components/home/map-view-button";
 import { getApprovedProviders } from "@/lib/approved-providers";
 
 export const revalidate = 60;
@@ -40,9 +39,6 @@ export default async function HomePage() {
             Válassz kategóriát!
           </h2>
           <CategoryQuickTiles categoryCounts={categoryCounts} />
-          <div className="mt-6 flex justify-center">
-            <MapViewButton />
-          </div>
         </div>
         {/* Lefelé kerekedő átmenet a fehér tartalomba */}
         <div className="h-6 rounded-t-3xl bg-white" aria-hidden />
