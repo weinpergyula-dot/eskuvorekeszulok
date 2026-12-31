@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { MapViewButton } from "@/components/home/map-view-button";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
@@ -454,6 +455,7 @@ export function ProvidersContent({
       <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
       {/* Desktop county sidebar (left, full height) */}
       <aside className="hidden lg:block lg:w-64 shrink-0">
+        {hideCategoryPills && <div className="mb-4"><MapViewButton /></div>}
         <div className="bg-white border border-gray-200 rounded-xl p-5 sticky top-24">
           <h2 className="font-semibold text-gray-900 mb-3">Szűrés megye szerint</h2>
           <div className="relative mb-3">
@@ -527,6 +529,7 @@ export function ProvidersContent({
               filling one row. A főoldalon a kategória-legördülő csak a Szűrő
               gombra nyílik ki, a megyeszűrő mindig látszik. */}
           <div className="lg:hidden space-y-2">
+            {hideCategoryPills && <MapViewButton />}
             {/* A főoldalon a kategória-legördülő (darabszámokkal) is a Szűrő
                 gombra jelenik meg, a megyeszűrő fölött; a választás a
                 gyorskategória-csempékkel és a szekciócímmel szinkronban marad
