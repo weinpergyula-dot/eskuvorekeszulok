@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUp, LayoutGrid, SearchX } from "lucide-react";
+import { ArrowUp, LayoutGrid, MapPin, SearchX, X } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
@@ -11,6 +11,7 @@ import { FilterSelect } from "@/components/providers/providers-content";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
 import { MAP_COUNTIES } from "@/lib/hungary-map";
 import { loadSettlements, type Settlement } from "@/lib/settlements";
+import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { CATEGORY_LABELS, COUNTIES, type Provider, type ServiceCategory } from "@/lib/types";
 
@@ -81,6 +82,9 @@ export function ProvidersMap({
     createClient().auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? null));
   }, []);
 
+  /* A választás után a kereső helyén a kiválasztott hely áll; a Módosítom
+     gomb hozza vissza a mezőt. */
+  const [editing, setEditing] = useState(false);
   const mapRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   /* Minden megyeválasztás növeli, így ugyanarra a megyére újra kattintva is
@@ -105,6 +109,7 @@ export function ProvidersMap({
     setPlace(s);
     setPlaceName(s?.name ?? "");
     setVisible(PAGE);
+    setEditing(false);
     if (c) setSelection((n) => n + 1);
   };
 
@@ -202,11 +207,57 @@ export function ProvidersMap({
       </div>
 
       {/* Szűrők és a kiválasztott megye szolgáltatói */}
-      <div ref={listRef} id="lista" className="mx-auto max-w-7xl scroll-mt-16 px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+      <div
+        ref={listRef}
+        id="lista"
+        className={cn(
+          "mx-auto max-w-7xl scroll-mt-16 px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8",
+          /* Kevés találatnál is legyen elég hely, hogy a lista a képernyő
+             tetejére görgethessen. */
+          county && "min-h-[calc(100svh-4rem)]",
+        )}
+      >
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
+          {county && !editing ? (
+            <div className="flex items-center gap-2 rounded-xl border border-[#84AAA6]/50 bg-[#F0F6F5] py-1 pl-3 pr-1 text-base text-gray-900">
+              <MapPin className="h-4 w-4 shrink-0 text-[#5C8480]" />
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {county === NATIONWIDE ? "Országosan vállalók" : place?.name ?? county}
+                {place && place.name !== county && <span className="font-normal text-gray-600">, {county}</span>}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-[#4A726E] underline underline-offset-2 hover:text-[#2D5854]"
+              >
+                Módosítom
+              </button>
+              <button
+                type="button"
+                onClick={() => changeCounty("")}
+                aria-label="Választás törlése"
+                title="Választás törlése"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 hover:text-gray-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <SettlementSearch autoFocus={editing} onSelect={(s) => changeCounty(s.county, s)} className="min-w-0 flex-1 sm:w-64 sm:flex-none" />
+              {editing && (
+                <button type="button" onClick={() => setEditing(false)} className="shrink-0 px-2 py-1 text-[15px] font-semibold text-[#4A726E] hover:text-[#2D5854]">
+                  Mégse
+                </button>
+              )}
+            </div>
+          )}
           <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
-          <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
+          {/* Megyeszűrő csak választás előtt; utána a térképen vagy a
+              Módosítom gombbal lehet váltani. */}
+          {!county && (
+            <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
+          )}
         </div>
 
         {!county ? (
@@ -217,7 +268,7 @@ export function ProvidersMap({
           <section aria-live="polite">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-[20px] font-bold text-gray-900">
-                {county === NATIONWIDE ? "Országosan vállalók" : place ? `${place.name} – ${county}` : county}
+                Elérhető szolgáltatók
                 <span className="font-semibold text-gray-500"> ({total})</span>
               </h2>
               <button
