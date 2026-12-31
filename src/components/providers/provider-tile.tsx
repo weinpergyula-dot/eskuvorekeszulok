@@ -285,7 +285,8 @@ export function ProviderTile({
 /* ── Listanézet sora (új dizájn) ─────────────────────────────────────────
    Bal oldalt lekerekített fotó (rajta a kiemelt jelzés), középen kategória,
    név, hely és értékelés, jobbra kedvenc és rózsaszín nyíl. A rövid
-   bemutatkozás itt is a „Bemutatkozás” gombra nyílik le, fehér sávban. */
+   bemutatkozás itt is a „Bemutatkozás” gombra nyílik le, a kártya
+   keretén belül. */
 export function ProviderRow({
   provider,
   isOwner = false,
@@ -406,7 +407,7 @@ export function ProviderRow({
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="-mx-2 overflow-hidden">
           <div className="px-2 pb-3">
-            <div className={cn("mt-2 rounded-[20px] bg-white/85 backdrop-blur-xl px-4 py-3.5 ring-1 ring-black/[0.06] shadow-[0_8px_18px_-12px_rgba(20,45,42,0.35)] transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
+            <div className={cn("px-2 pt-3 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
               {intro ? (
                 <p className="text-[14.5px] leading-relaxed text-[#404040] whitespace-pre-line">{intro}</p>
               ) : (
@@ -416,16 +417,16 @@ export function ProviderRow({
                 <div className="mt-3 flex items-center gap-2">
                   <ChatLink
                     href={`/profil?tab=chat&with=${provider.user_id}`}
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full btn-chat text-[14px] font-semibold"
+                    className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full btn-chat text-[13px] font-semibold"
                   >
-                    <MessageCircle className="h-4 w-4" /> Chat
+                    <MessageCircle className="h-3.5 w-3.5" /> Chat
                   </ChatLink>
                   <LoginGateLink
                     href={quoteHrefFor(provider)}
                     message="Az ajánlatkérés csak regisztrált felhasználók számára érhető el."
-                    className="tile-cta flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold"
+                    className="tile-cta flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold"
                   >
-                    <Send className="h-4 w-4" /> Ajánlatkérés
+                    <Send className="h-3.5 w-3.5" /> Ajánlatkérés
                   </LoginGateLink>
                 </div>
               )}
