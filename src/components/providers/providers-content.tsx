@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { MapViewButton } from "@/components/home/map-view-button";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
@@ -16,7 +17,7 @@ type SortOption = "default" | "rating" | "reviews" | "views";
 const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 
 // ── Small dropdown ──────────────────────────────────────────────────────────
-function FilterSelect({
+export function FilterSelect({
   value, onChange, options, placeholder, fullWidthMobile = false,
 }: {
   value: string;
@@ -211,7 +212,8 @@ export function ProvidersContent({
     window.dispatchEvent(new CustomEvent("eskuvo:filter-state", { detail: { open: filterOpen, active: !!county } }));
   }, [filterOpen, county]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  /* A listanézet az alapértelmezett (desktopon két hasábban, mobilon egyben). */
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   /* A véletlen sorrend magva. A profil-linkek `sor` paraméterként viszik
      magukkal, így a Vissza gomb ugyanazt a sorrendet hozza vissza. */
   const [orderSeed] = useState(() => {
@@ -384,7 +386,7 @@ export function ProvidersContent({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("eskuvo:count", { detail: resultCount }));
   }, [resultCount]);
-  const gridCls = viewMode === "list" ? "flex flex-col gap-3" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
+  const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
 
   // Pagination counts featured + normal together; featured stay at the front.
   const combined = [...featured, ...sortedNormal];
@@ -453,6 +455,7 @@ export function ProvidersContent({
       <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
       {/* Desktop county sidebar (left, full height) */}
       <aside className="hidden lg:block lg:w-64 shrink-0">
+        {hideCategoryPills && <div className="mb-4"><MapViewButton /></div>}
         <div className="bg-white border border-gray-200 rounded-xl p-5 sticky top-24">
           <h2 className="font-semibold text-gray-900 mb-3">Szűrés megye szerint</h2>
           <div className="relative mb-3">
@@ -523,9 +526,10 @@ export function ProvidersContent({
           </div>
 
           {/* Mobile: category + county (full), then view + sort + page size
-              filling one row. A főoldalon a két szűrő csak a Szűrő gombra
-              nyílik ki. */}
+              filling one row. A főoldalon a kategória-legördülő csak a Szűrő
+              gombra nyílik ki, a megyeszűrő mindig látszik. */}
           <div className="lg:hidden space-y-2">
+            {hideCategoryPills && <MapViewButton />}
             {/* A főoldalon a kategória-legördülő (darabszámokkal) is a Szűrő
                 gombra jelenik meg, a megyeszűrő fölött; a választás a
                 gyorskategória-csempékkel és a szekciócímmel szinkronban marad
@@ -533,9 +537,9 @@ export function ProvidersContent({
             {(!hideCategoryPills || filterOpen) && (
               <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
             )}
-            {(!hideCategoryPills || filterOpen) && (
-              <FilterSelect value={county} onChange={setCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
-            )}
+            {/* A megyeszűrő mindig látszik; a Szűrő gomb a kategória-
+                legördülőt nyitja. */}
+            <FilterSelect value={county} onChange={setCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
             <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2">
               <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
               <SortDropdown sortBy={sortBy} setSortBy={setSortBy} fill />

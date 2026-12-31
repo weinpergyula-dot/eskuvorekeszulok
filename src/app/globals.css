@@ -1823,7 +1823,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%) translate(calc(50vw - var(--env-w) / 6), calc(var(--env-w) * 0.26 - var(--env-lift)));
+  transform: translate(-50%, -50%) translate(calc(var(--env-shift, 50vw) - var(--env-w) / 6), calc(var(--env-w) * 0.26 - var(--env-lift)));
   transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .mhb-env:is([data-phase="opening"], [data-phase="card"]) .mhb-env-pos {
@@ -2145,7 +2145,7 @@ html.a11y-underline a { text-decoration: underline !important; }
 
 /* A szolgáltatói profil alsó ajánlatkérő sávja fölé kerül a lebegő sarokgomb. */
 @media (max-width: 767px) {
-  body:has(.mobile-bottom-bar) .floating-corner { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body:has(.mobile-bottom-bar:not([aria-hidden="true"])) .floating-corner { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 .tile-cta-gold {
   background: linear-gradient(135deg, #CBA772 0%, #B8925A 55%, #9E7A45 100%);
@@ -2178,3 +2178,67 @@ html.a11y-underline a { text-decoration: underline !important; }
   box-shadow: inset 0 0 0 1px rgba(132, 170, 166, 0.35);
 }
 .btn-chat:hover { background: #E3EFED; }
+
+/* Meghívó-ajánlat: a megdöntött mini telefonok saját GPU-rétegen, hogy az
+   iOS Safari ne simítsa újra a ferde kereteket minden újrarajzoláskor
+   (ettől „vibráltak" a szélek). */
+.mini-phone {
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+  outline: 1px solid transparent;
+}
+.mini-phone img { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+/* ══ Egységes fülváltó (a /meghivo „Miért népszerű? / Hogyan működik?"
+   mintájára): fehér kapszula vékony kerettel, az aktív fül teli zöld.
+   @layer components, hogy a Tailwind utility-k (pl. padding) felülírhassák. */
+@layer components {
+  .seg-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    border-radius: 9999px;
+    padding: 0.375rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+  .seg-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 700;
+    color: #6b7280;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .seg-tab:hover { background: #f9fafb; color: #374151; }
+  .seg-tab[data-active="true"] {
+    background: #84AAA6;
+    color: #fff;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Desktop banner: diaváltáskor lágy, alulról finoman feljövő áttűnés. */
+.hero-fade-in { animation: hero-fade-in 0.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes hero-fade-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-fade-in { animation: none; } }
+
+/* Kategória-csempék: „Még több..." kibontásakor a további csempék finoman
+   lenyílva, egymás után jelennek meg. */
+.tile-drop { animation: tile-drop 0.35s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes tile-drop {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tile-drop { animation: none; } }

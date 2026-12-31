@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPin, Star, MessageCircle, ArrowRight, Flame, Eye, ChevronDown, Send, X } from "lucide-react";
+import { MapPin, Star, MessageCircle, ArrowRight, Flame, Eye, ChevronDown, ChevronLeft, ChevronRight, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, type Provider } from "@/lib/types";
 import { FavoriteButton } from "@/components/providers/favorite-button";
@@ -163,16 +163,18 @@ export function ProviderTile({
 
         {/* Felső sor: címke, galéria-pöttyök, kedvenc */}
         <div className="pointer-events-none absolute inset-x-3.5 top-3.5 flex items-start justify-between gap-2">
-          {provider.featured ? (
-            <span className="glass-strong inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#262626]">
-              <Flame className={cn("h-4 w-4", FEATURED_COLOR[provider.featured])} />
-              {FEATURED_LABEL[provider.featured] ?? "Kiemelt"}
-            </span>
-          ) : (
-            <span className="glass-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-white">
+          {/* Kiemelt címke (ha van) és mellette mindig a megtekintések száma */}
+          <div className="flex items-center gap-1.5">
+            {provider.featured && (
+              <span className="glass-strong inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#262626]">
+                <Flame className={cn("h-4 w-4", FEATURED_COLOR[provider.featured])} />
+                {FEATURED_LABEL[provider.featured] ?? "Kiemelt"}
+              </span>
+            )}
+            <span className="glass-dark inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold text-white" title="Megtekintések">
               <Eye className="h-3.5 w-3.5" /> {provider.view_count ?? 0}
             </span>
-          )}
+          </div>
           {!isOwner && (
             <div className="pointer-events-auto glass-strong rounded-full">
               <FavoriteButton providerId={provider.id} initialLiked={initialLiked} onUnlike={onUnlike} iconOnly />
@@ -283,7 +285,8 @@ export function ProviderTile({
 /* ── Listanézet sora (új dizájn) ─────────────────────────────────────────
    Bal oldalt lekerekített fotó (rajta a kiemelt jelzés), középen kategória,
    név, hely és értékelés, jobbra kedvenc és rózsaszín nyíl. A rövid
-   bemutatkozás itt is a „Bemutatkozás” gombra nyílik le, fehér sávban. */
+   bemutatkozás itt is a „Bemutatkozás” gombra nyílik le, a kártya
+   keretén belül. */
 export function ProviderRow({
   provider,
   isOwner = false,
@@ -301,8 +304,10 @@ export function ProviderRow({
   const [open, setOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
 
-  const cover = provider.gallery_urls?.[0] ?? provider.avatar_url;
   const rowImages = provider.gallery_urls?.length ? provider.gallery_urls : provider.avatar_url ? [provider.avatar_url] : [];
+  /* A sor képe is magától lapoz (mint a kártyán), töltődő csíkokkal. */
+  const rowShown = rowImages.slice(0, 6);
+  const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(rowShown.length);
   const rating = provider.average_rating ?? 0;
   const reviews = provider.review_count ?? 0;
   const counties = provider.counties ?? [];
@@ -314,29 +319,47 @@ export function ProviderRow({
       id={anchorId}
       className="scroll-mt-24 rounded-[26px] bg-white/85 p-2 ring-1 ring-white shadow-[0_16px_34px_-24px_rgba(20,45,42,0.5)]"
     >
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => rowImages.length > 0 && setViewerAt(0)}
-          aria-label="Képek megtekintése"
-          className={cn("relative h-[92px] w-[92px] sm:h-[104px] sm:w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2]", rowImages.length > 0 && "cursor-zoom-in")}
+      <div className="relative flex items-center gap-3">
+        <div
+          ref={cardRef}
+          {...holdHandlers}
+          className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]"
         >
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt={provider.full_name} loading="lazy" className="h-full w-full object-cover" />
+          {rowShown.length > 0 ? (
+            <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
+              {rowShown.map((src, i) => (
+                <button
+                  key={src + i}
+                  type="button"
+                  onClick={() => setViewerAt(i)}
+                  aria-label="Képek megtekintése"
+                  className="h-full w-full shrink-0 snap-center cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt={i === 0 ? provider.full_name : ""} loading="lazy" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
           ) : (
             <span className="flex h-full items-center justify-center font-heading text-3xl font-bold text-[#84AAA6]/50">
               {provider.full_name.charAt(0)}
             </span>
           )}
           {provider.featured && (
-            <span className="glass-strong absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full" title={FEATURED_LABEL[provider.featured]}>
+            <span className="glass-strong pointer-events-none absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full" title={FEATURED_LABEL[provider.featured]}>
               <Flame className={cn("h-3.5 w-3.5", FEATURED_COLOR[provider.featured])} />
             </span>
           )}
-        </button>
+          {rowShown.length > 1 && (
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent pb-1.5 pt-4">
+              <SlideBars count={rowShown.length} idx={idx} playing={playing} className="gap-0.5 [&>span]:w-3" />
+            </span>
+          )}
+        </div>
 
-        <div className="min-w-0 flex-1 py-1">
+        {/* A szöveg a teljes szélességet kapja; jobbra csak a szív helyét
+            hagyja ki. */}
+        <div className="min-w-0 flex-1 py-1 pr-10">
           {cats.length > 0 && (
             <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#5C8480]/80">
               {cats.slice(0, 2).map((c) => CATEGORY_LABELS[c] ?? c).join(" · ")}
@@ -361,29 +384,30 @@ export function ProviderRow({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
+            className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
           >
             Bemutatkozás
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </button>
         </div>
 
-        <div className="flex shrink-0 flex-col items-center gap-2 self-stretch justify-between py-1 pr-1">
-          {!isOwner ? (
-            <div className="rounded-full bg-[#F0F6F5]">
-              <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
-            </div>
-          ) : <span />}
-          <a href={detailHref} aria-label="Megnézem" className="tile-cta flex h-10 w-10 items-center justify-center rounded-full">
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
+        {/* Jobb felül a kedvenc, jobb alul – a sor szélére zárva – a
+            Megnézem gomb. */}
+        {!isOwner && (
+          <div className="absolute right-0.5 top-0.5 rounded-full bg-[#F0F6F5]">
+            <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
+          </div>
+        )}
+        <a href={detailHref} className="tile-cta absolute bottom-0.5 right-0.5 inline-flex h-8 items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[13px] font-semibold">
+          Megnézem
+          <ArrowRight className="h-3.5 w-3.5" />
+        </a>
       </div>
 
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="-mx-2 overflow-hidden">
           <div className="px-2 pb-3">
-            <div className={cn("mt-2 rounded-[20px] bg-white/85 backdrop-blur-xl px-4 py-3.5 ring-1 ring-black/[0.06] shadow-[0_8px_18px_-12px_rgba(20,45,42,0.35)] transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
+            <div className={cn("px-2 pt-3 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
               {intro ? (
                 <p className="text-[14.5px] leading-relaxed text-[#404040] whitespace-pre-line">{intro}</p>
               ) : (
@@ -393,16 +417,16 @@ export function ProviderRow({
                 <div className="mt-3 flex items-center gap-2">
                   <ChatLink
                     href={`/profil?tab=chat&with=${provider.user_id}`}
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full btn-chat text-[14px] font-semibold"
+                    className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full btn-chat text-[13px] font-semibold"
                   >
-                    <MessageCircle className="h-4 w-4" /> Chat
+                    <MessageCircle className="h-3.5 w-3.5" /> Chat
                   </ChatLink>
                   <LoginGateLink
                     href={quoteHrefFor(provider)}
                     message="Az ajánlatkérés csak regisztrált felhasználók számára érhető el."
-                    className="tile-cta flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold"
+                    className="tile-cta flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold"
                   >
-                    <Send className="h-4 w-4" /> Ajánlatkérés
+                    <Send className="h-3.5 w-3.5" /> Ajánlatkérés
                   </LoginGateLink>
                 </div>
               )}
@@ -425,9 +449,11 @@ export function ProviderRow({
 
 
 /* ── Képnézegető ─────────────────────────────────────────────────────────
-   A kártya képére koppintva teljes képernyőn, egymás alatt, görgethetően
-   mutatja a szolgáltató összes képét; a megérintett kép látszik elsőként.
-   A részletes profilra csak a Megnézem gomb visz. */
+   A kártya / listasor / profilfotó képére koppintva teljes képernyőn,
+   egyesével lapozhatóan mutatja a szolgáltató összes képét: ujjal oldalra
+   húzva, a nyilakkal (desktopon gombokkal és billentyűzettel is). A
+   megérintett kép látszik elsőként; felül számláló, alul pöttyök. A
+   részletes profilra (ha van rá link) csak a Megnézem gomb visz. */
 export function GalleryViewer({
   provider,
   images,
@@ -441,26 +467,46 @@ export function GalleryViewer({
   detailHref?: string;
   onClose: () => void;
 }) {
-  const listRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(startAt);
   /* A szülő (lapozó slideshow) újrarajzolásai ne indítsák újra a hatást:
      a bezáró függvényt ref-ből olvassuk. */
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
 
+  const goTo = (i: number, smooth = true) => {
+    const el = stripRef.current;
+    if (!el) return;
+    const n = Math.max(0, Math.min(images.length - 1, i));
+    el.scrollTo({ left: n * el.clientWidth, behavior: smooth ? "smooth" : "auto" });
+  };
+  const goRef = useRef(goTo);
+  useEffect(() => { goRef.current = goTo; });
+
   useEffect(() => {
     const html = document.documentElement;
     const prev = html.style.overflow;
     html.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeRef.current(); };
+    /* A megérintett kép legyen elöl (ugrás animáció nélkül). */
+    const el = stripRef.current;
+    if (el) el.scrollLeft = startAt * el.clientWidth;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+      else if (e.key === "ArrowRight") goRef.current(Math.round((stripRef.current?.scrollLeft ?? 0) / (stripRef.current?.clientWidth || 1)) + 1);
+      else if (e.key === "ArrowLeft") goRef.current(Math.round((stripRef.current?.scrollLeft ?? 0) / (stripRef.current?.clientWidth || 1)) - 1);
+    };
     window.addEventListener("keydown", onKey);
-    /* A megérintett kép legyen elöl. */
-    const target = listRef.current?.querySelector<HTMLElement>(`[data-idx="${startAt}"]`);
-    target?.scrollIntoView({ block: "start" });
     return () => {
       html.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
   }, [startAt]);
+
+  const onScroll = () => {
+    const el = stripRef.current;
+    if (!el) return;
+    setCurrent(Math.round(el.scrollLeft / el.clientWidth));
+  };
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex flex-col bg-[#0b1110]/95 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`${provider.full_name} képei`}>
@@ -475,32 +521,76 @@ export function GalleryViewer({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold leading-tight">{provider.full_name}</p>
-          <p className="text-[12px] text-white/65">{images.length} kép</p>
+          <p className="text-[12px] text-white/65">{current + 1} / {images.length}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Bezárás" className="glass-dark flex h-10 w-10 items-center justify-center rounded-full">
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div ref={listRef} className="flex-1 overflow-y-auto overscroll-contain px-3 pb-28">
-        <div className="mx-auto flex max-w-2xl flex-col gap-3">
+      {/* Lapozható képsáv: egyszerre egy kép, ujjal oldalra húzható */}
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={stripRef}
+          onScroll={onScroll}
+          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-contain scrollbar-none"
+        >
           {images.map((src, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={src + i} data-idx={i} src={src} alt="" className="w-full scroll-mt-2 rounded-[22px] object-cover" />
+            <div key={src + i} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3 pb-32 pt-2 sm:px-20">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={`${provider.full_name} – ${i + 1}. kép`} className="max-h-full max-w-full rounded-[22px] object-contain shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]" />
+            </div>
           ))}
         </div>
+
+        {images.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => goTo(current - 1)}
+              disabled={current === 0}
+              aria-label="Előző kép"
+              className="glass-dark absolute left-4 top-[calc(50%-4rem)] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-30 sm:flex"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+            <button
+              type="button"
+              onClick={() => goTo(current + 1)}
+              disabled={current === images.length - 1}
+              aria-label="Következő kép"
+              className="glass-dark absolute right-4 top-[calc(50%-4rem)] hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full text-white transition-opacity disabled:opacity-30 sm:flex"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
+          </>
+        )}
       </div>
 
-      {detailHref && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-10 bg-gradient-to-t from-[#0b1110] to-transparent">
+      {/* Alul pöttyök és a Megnézem gomb */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 bg-gradient-to-t from-[#0b1110] to-transparent px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-10">
+        {images.length > 1 && (
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            {images.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goTo(i)}
+                aria-label={`${i + 1}. kép`}
+                className={cn("h-2 rounded-full transition-all", i === current ? "w-6 bg-white" : "w-2 bg-white/40 hover:bg-white/70")}
+              />
+            ))}
+          </div>
+        )}
+        {detailHref && (
           <a href={detailHref} className="pointer-events-auto tile-cta flex h-12 items-center gap-2 rounded-full pl-6 pr-2 text-[16px] font-semibold">
             Megnézem
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25">
               <ArrowRight className="h-4 w-4" />
             </span>
           </a>
-        </div>
-      )}
+        )}
+      </div>
     </div>,
     document.body
   );
