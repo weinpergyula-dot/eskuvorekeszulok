@@ -16,7 +16,7 @@ type SortOption = "default" | "rating" | "reviews" | "views";
 const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 
 // ── Small dropdown ──────────────────────────────────────────────────────────
-function FilterSelect({
+export function FilterSelect({
   value, onChange, options, placeholder, fullWidthMobile = false,
 }: {
   value: string;
