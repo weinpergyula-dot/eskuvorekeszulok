@@ -252,11 +252,11 @@ export function ProvidersMap({
               )}
             </div>
           )}
-          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
+          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile className="sm:w-80" />
           {/* Megyeszűrő csak választás előtt; utána a térképen vagy a
               Módosítom gombbal lehet váltani. */}
           {!county && (
-            <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
+            <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile className="sm:w-72" />
           )}
         </div>
 
