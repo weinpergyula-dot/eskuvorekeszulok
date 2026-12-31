@@ -14,7 +14,7 @@ function searchHref({ name, county }: Settlement) {
   if (category) qs.set("category", category);
   qs.set("county", county);
   qs.set("telepules", name);
-  return `/terkep?${qs}`;
+  return `/terkep?${qs}#lista`;
 }
 
 /**
