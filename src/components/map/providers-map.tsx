@@ -121,6 +121,15 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
   return (
     <div>
       <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {spots > 0 && (
+          <button
+            type="button"
+            onClick={() => changeCounty("")}
+            className="btn-chat inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold"
+          >
+            <ArrowLeft className="h-4 w-4" /> Teljes térkép
+          </button>
+        )}
         <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
         <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
         <a
@@ -146,15 +155,6 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
               activeProviderId={activeId}
               onSelectProvider={(id) => setActiveId(id === activeId ? null : id)}
             />
-            {spots > 0 && (
-              <button
-                type="button"
-                onClick={() => changeCounty("")}
-                className="glass-strong absolute left-2 top-2 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-[#2D5854] sm:left-0 sm:top-0"
-              >
-                <ArrowLeft className="h-4 w-4" /> Teljes térkép
-              </button>
-            )}
           </div>
 
           {active && <ActiveCard provider={active} backTo={backTo} onClose={() => setActiveId(null)} />}
