@@ -12,16 +12,22 @@ const at = (x: number, y: number) => ({
   top: `${((y + PAD) / HEIGHT) * 100}%`,
 });
 
+/** A darabszám színe; a sötét, kiválasztott megyén fehér alapon látszik. */
+const countColor = (selected: boolean) => (selected ? "bg-white text-[#2D5854]" : "tile-cta");
+
 /**
  * Magyarország egyszerű térképe a megyékkel és a bennük elérhető
  * szolgáltatók számával; desktopon a megyeszékhelyek, a Duna, a Tisza és a
- * tavak is látszanak. A feliratok HTML-rétegben vannak, így a méretük nem
+ * tavak is látszanak. A kiválasztott megye sötétebb. A feliratok HTML-rétegben vannak, így a méretük nem
  * függ a térképétől.
  */
 export function HungaryMap({
+  county,
   onSelectCounty,
   counts,
 }: {
+  /** A kiválasztott megye neve, vagy üres. */
+  county: string;
   onSelectCounty: (county: string) => void;
   counts: Record<string, number>;
 }) {
@@ -34,6 +40,7 @@ export function HungaryMap({
             d={c.d}
             role="button"
             tabIndex={0}
+            aria-pressed={county === c.name}
             aria-label={`${c.name}: ${counts[c.name] ?? 0} szolgáltató`}
             onClick={() => onSelectCounty(c.name)}
             onKeyDown={(e) => {
@@ -44,7 +51,10 @@ export function HungaryMap({
             vectorEffect="non-scaling-stroke"
             strokeWidth={1.25}
             strokeLinejoin="round"
-            className="cursor-pointer fill-[#F0F6F5] stroke-[#84AAA6] outline-none transition-[fill] hover:fill-[#DFECEA] focus-visible:fill-[#B9D2CE]"
+            className={cn(
+              "cursor-pointer stroke-[#84AAA6] outline-none transition-[fill] duration-300 focus-visible:stroke-[#2D5854]",
+              county === c.name ? "fill-[#9DBFBA]" : "fill-[#F0F6F5] hover:fill-[#DFECEA] focus-visible:fill-[#DFECEA]",
+            )}
           >
             <title>{c.name}</title>
           </path>
@@ -72,7 +82,10 @@ export function HungaryMap({
         {MAP_COUNTIES.map(({ name, label }) => label && (
           <span
             key={name}
-            className="absolute hidden -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center text-[12px] font-semibold uppercase leading-[1.2] tracking-[0.06em] text-[#6B8E8A] lg:block"
+            className={cn(
+              "absolute hidden -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center text-[12px] font-semibold uppercase leading-[1.2] tracking-[0.06em] lg:block",
+              county === name ? "text-[#234642]" : "text-[#6B8E8A]",
+            )}
             style={at(label.x, label.y)}
           >
             {label.lines.map((line) => <span key={line} className="block">{line}</span>)}
@@ -97,7 +110,10 @@ export function HungaryMap({
         {MAP_COUNTIES.map((c) => (counts[c.name] ?? 0) > 0 && (
           <span
             key={c.name}
-            className="tile-cta absolute hidden h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[15px] font-bold ring-2 ring-white lg:flex"
+            className={cn(
+              "absolute hidden h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[15px] font-bold lg:flex",
+              countColor(county === c.name),
+            )}
             style={at(...c.bubble)}
           >
             {counts[c.name]}
@@ -112,7 +128,7 @@ export function HungaryMap({
             style={at(compact.x, compact.y)}
           >
             {compact.lines.map((line) => <span key={line}>{line}</span>)}
-            <span className="tile-cta flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9px] font-bold sm:h-6 sm:min-w-6 sm:text-[13px]">
+            <span className={cn("flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9px] font-bold sm:h-6 sm:min-w-6 sm:text-[13px]", countColor(county === name))}>
               {counts[name] ?? 0}
             </span>
           </div>

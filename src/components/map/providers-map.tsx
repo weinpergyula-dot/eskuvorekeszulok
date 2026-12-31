@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, LayoutGrid, SearchX } from "lucide-react";
+import { ArrowUp, LayoutGrid, SearchX } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
@@ -20,11 +20,18 @@ const PAGE = 10;
 const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 const isNationwide = (p: Provider) => (p.counties ?? []).includes(NATIONWIDE);
 
+/** Finom görgetés; csökkentett mozgásnál azonnali ugrás. */
+function scrollToElement(el: HTMLElement | null) {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+}
+
 /**
- * Térképes keresés: alapból a teljes térkép látszik. Ha a látogató megyét
- * választ (a térképen, a legördülőben vagy egy településre keresve), a
- * térkép helyére a megye szolgáltatóinak listája kerül. A listanézettel
- * egyezően az országosan vállalók minden megyében számítanak.
+ * Térképes keresés: a teljes térkép mindig látszik. A megye a térképen, a
+ * legördülőben vagy egy településre keresve választható: a térképen
+ * besötétedik, alatta megjelennek a szolgáltatói, és az oldal a listához
+ * görget. A listanézettel egyezően az országosan vállalók minden megyében
+ * számítanak.
  */
 export function ProvidersMap({ providers, categoryCounts }: { providers: Provider[]; categoryCounts: Record<string, number> }) {
   const searchParams = useSearchParams();
@@ -65,7 +72,19 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
     createClient().auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? null));
   }, []);
 
-  /* Profilról visszatérve a kártya csak a kirajzolás után létezik. */
+  const mapRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  /* Minden megyeválasztás növeli, így ugyanarra a megyére újra kattintva is
+     a listához görgetünk – de csak az új lista kirajzolása után. */
+  const [selection, setSelection] = useState(0);
+  useEffect(() => {
+    if (!selection) return;
+    const frame = requestAnimationFrame(() => scrollToElement(listRef.current));
+    return () => cancelAnimationFrame(frame);
+  }, [selection]);
+
+  /* Profilról visszatérve a kártyához, a főoldali keresőből (#lista) a
+     listához görgetünk; ezek csak a kirajzolás után léteznek. */
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView();
@@ -77,6 +96,7 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
     setPlace(s);
     setPlaceName(s?.name ?? "");
     setVisible(PAGE);
+    if (c) setSelection((n) => n + 1);
   };
 
   const query = useMemo(() => {
@@ -147,15 +167,6 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
   return (
     <div>
       <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {county && (
-          <button
-            type="button"
-            onClick={() => changeCounty("")}
-            className="btn-chat inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold"
-          >
-            <ArrowLeft className="h-4 w-4" /> Teljes térkép
-          </button>
-        )}
         <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
         <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
         <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
@@ -167,22 +178,35 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
         </a>
       </div>
 
-      {!county ? (
-        /* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */
-        <div className="mx-auto w-full" style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}>
-          <div className="-mx-2 sm:mx-0">
-            <HungaryMap onSelectCounty={changeCounty} counts={counts} />
-          </div>
-          <p className="mt-3 text-sm text-gray-600">
-            Válassz megyét a szolgáltatókhoz. A számok az országosan vállaló szolgáltatókat is tartalmazzák.
-          </p>
+      {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
+      <div
+        ref={mapRef}
+        className="mx-auto w-full scroll-mt-20"
+        style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
+      >
+        <div className="-mx-2 sm:mx-0">
+          <HungaryMap county={county} onSelectCounty={changeCounty} counts={counts} />
         </div>
-      ) : (
-        <section aria-live="polite">
-          <h2 className="mb-4 text-[20px] font-bold text-gray-900">
-            {county === NATIONWIDE ? "Országosan vállalók" : place ? `${place.name} – ${county}` : county}
-            <span className="font-semibold text-gray-500"> ({total})</span>
-          </h2>
+        <p className="mt-3 text-sm text-gray-600">
+          Válassz megyét a szolgáltatókhoz. A számok az országosan vállaló szolgáltatókat is tartalmazzák.
+        </p>
+      </div>
+
+      {county && (
+        <section ref={listRef} id="lista" aria-live="polite" className="mt-8 scroll-mt-24">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-[20px] font-bold text-gray-900">
+              {county === NATIONWIDE ? "Országosan vállalók" : place ? `${place.name} – ${county}` : county}
+              <span className="font-semibold text-gray-500"> ({total})</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => scrollToElement(mapRef.current)}
+              className="btn-chat inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-semibold"
+            >
+              <ArrowUp className="h-4 w-4" /> Térkép
+            </button>
+          </div>
           {total === 0 ? (
             <div className="flex flex-col items-center py-12 text-center">
               <SearchX className="mb-3 h-10 w-10 text-[#84AAA6]" strokeWidth={1.5} />
