@@ -18,13 +18,14 @@ const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 :
 
 // ── Small dropdown ──────────────────────────────────────────────────────────
 export function FilterSelect({
-  value, onChange, options, placeholder, fullWidthMobile = false,
+  value, onChange, options, placeholder, fullWidthMobile = false, className,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder: string;
   fullWidthMobile?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -35,7 +36,7 @@ export function FilterSelect({
   }, []);
   const selected = options.find((o) => o.value === value);
   return (
-    <div ref={ref} className={cn("relative", fullWidthMobile && "w-full sm:w-auto")}>
+    <div ref={ref} className={cn("relative", fullWidthMobile && "w-full sm:w-auto", className)}>
       <button
         onClick={() => setOpen((o) => !o)}
         className={cn(
@@ -48,7 +49,7 @@ export function FilterSelect({
       </button>
       {open && (
         <div className={cn(
-          "absolute right-0 top-full mt-1 max-h-72 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-30",
+          "absolute right-0 top-full mt-1 max-h-72 overflow-y-auto overflow-x-hidden bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-30",
           fullWidthMobile ? "left-0 w-full" : "w-60",
         )}>
           <button
