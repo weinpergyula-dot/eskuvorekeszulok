@@ -1,0 +1,30 @@
+import { Suspense } from "react";
+import { Map as MapIcon } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { ProvidersMap } from "@/components/map/providers-map";
+import { getApprovedProviders } from "@/lib/approved-providers";
+
+export const revalidate = 60;
+
+export const metadata = {
+  title: "Térképes nézet",
+  description: "Esküvői szolgáltatók Magyarország térképén: válassz megyét, és nézd meg, kik vállalnak ott esküvőt.",
+  alternates: { canonical: "https://eskuvorekeszulok.hu/terkep" },
+};
+
+export default async function TerkepPage() {
+  const { providers, categoryCounts } = await getApprovedProviders();
+  /* A térképhez nem kell elérhetőség, ezért a böngészőbe sem küldjük le. */
+  const publicProviders = providers.map((p) => ({ ...p, email: "", phone: "", pending_changes: null }));
+
+  return (
+    <div>
+      <PageHeader icon={MapIcon} title="Térképes nézet" description="Válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-16 lg:px-8">
+        <Suspense fallback={<div className="min-h-[60vh]" />}>
+          <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
