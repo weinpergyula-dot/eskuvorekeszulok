@@ -29,11 +29,20 @@ function scrollToElement(el: HTMLElement | null) {
 /**
  * Térképes keresés: a teljes térkép mindig látszik. A megye a térképen, a
  * legördülőben vagy egy településre keresve választható: a térképen
- * besötétedik, alatta megjelennek a szolgáltatói, és az oldal a listához
- * görget. A listanézettel egyezően az országosan vállalók minden megyében
+ * besötétedik, a szűrők alatt megjelennek a szolgáltatói, és az oldal
+ * odagörget. A listanézettel egyezően az országosan vállalók minden megyében
  * számítanak.
  */
-export function ProvidersMap({ providers, categoryCounts }: { providers: Provider[]; categoryCounts: Record<string, number> }) {
+export function ProvidersMap({
+  providers,
+  categoryCounts,
+  background,
+}: {
+  providers: Provider[];
+  categoryCounts: Record<string, number>;
+  /** A térkép teljes szélességű sávjának színe. */
+  background: string;
+}) {
   const searchParams = useSearchParams();
   const [category, setCategory] = useState(() => {
     const c = searchParams.get("category") ?? "";
@@ -73,7 +82,7 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
   }, []);
 
   const mapRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   /* Minden megyeválasztás növeli, így ugyanarra a megyére újra kattintva is
      a listához görgetünk – de csak az új lista kirajzolása után. */
   const [selection, setSelection] = useState(0);
@@ -166,73 +175,85 @@ export function ProvidersMap({ providers, categoryCounts }: { providers: Provide
 
   return (
     <div>
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
-        <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
-        <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
-        <a
-          href={`/${query ? `?${query}` : ""}#szolgaltatok`}
-          className="btn-chat inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold sm:ml-auto"
-        >
-          <LayoutGrid className="h-4 w-4" /> Listás nézet
-        </a>
-      </div>
-
-      {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
-      <div
-        ref={mapRef}
-        className="mx-auto w-full scroll-mt-20"
-        style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
-      >
-        <div className="-mx-2 sm:mx-0">
-          <HungaryMap county={county} onSelectCounty={changeCounty} counts={counts} />
-        </div>
-        <p className="mt-3 text-sm text-gray-600">
-          Válassz megyét a szolgáltatókhoz. A számok az országosan vállaló szolgáltatókat is tartalmazzák.
-        </p>
-      </div>
-
-      {county && (
-        <section ref={listRef} id="lista" aria-live="polite" className="mt-8 scroll-mt-24">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-[20px] font-bold text-gray-900">
-              {county === NATIONWIDE ? "Országosan vállalók" : place ? `${place.name} – ${county}` : county}
-              <span className="font-semibold text-gray-500"> ({total})</span>
-            </h2>
-            <button
-              type="button"
-              onClick={() => scrollToElement(mapRef.current)}
-              className="btn-chat inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-semibold"
-            >
-              <ArrowUp className="h-4 w-4" /> Térkép
-            </button>
-          </div>
-          {total === 0 ? (
-            <div className="flex flex-col items-center py-12 text-center">
-              <SearchX className="mb-3 h-10 w-10 text-[#84AAA6]" strokeWidth={1.5} />
-              <p className="text-base text-gray-900">A kiválasztott szűrőkre egyelőre nincs szolgáltató.</p>
+      {/* Térkép: színes sáv, alul elválasztó vonallal */}
+      <div className="border-b border-[#84AAA6]/50 pb-6 pt-1 sm:pb-8" style={{ backgroundColor: background }}>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
+          <div
+            ref={mapRef}
+            className="mx-auto w-full scroll-mt-20"
+            style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
+          >
+            <div className="-mx-2 sm:mx-0">
+              <HungaryMap county={county} onSelectCounty={changeCounty} counts={counts} />
             </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-                {house > 0 && <MeghivoPromoCard listView />}
-                {list.slice(0, visible).map((p) => (
-                  <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
-                ))}
+            <p className="mt-3 text-sm text-gray-600">
+              A számok az országosan vállaló szolgáltatókat is tartalmazzák.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Szűrők és a kiválasztott megye szolgáltatói */}
+      <div ref={listRef} id="lista" className="mx-auto max-w-7xl scroll-mt-16 px-4 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-8 lg:px-8">
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
+          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
+          <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
+          <a
+            href={`/${query ? `?${query}` : ""}#szolgaltatok`}
+            className="btn-chat inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold sm:ml-auto"
+          >
+            <LayoutGrid className="h-4 w-4" /> Listás nézet
+          </a>
+        </div>
+
+        {!county ? (
+          <p className="py-10 text-center text-base text-gray-600">
+            Válassz megyét a térképen, vagy keress rá egy településre a szolgáltatók listájához.
+          </p>
+        ) : (
+          <section aria-live="polite">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-[20px] font-bold text-gray-900">
+                {county === NATIONWIDE ? "Országosan vállalók" : place ? `${place.name} – ${county}` : county}
+                <span className="font-semibold text-gray-500"> ({total})</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => scrollToElement(mapRef.current)}
+                className="btn-chat inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[15px] font-semibold"
+              >
+                <ArrowUp className="h-4 w-4" /> Térkép
+              </button>
+            </div>
+            {total === 0 ? (
+              <div className="flex flex-col items-center py-12 text-center">
+                <SearchX className="mb-3 h-10 w-10 text-[#84AAA6]" strokeWidth={1.5} />
+                <p className="text-base text-gray-900">A kiválasztott szűrőkre egyelőre nincs szolgáltató.</p>
               </div>
-              {list.length > visible && (
-                <button
-                  type="button"
-                  onClick={() => setVisible((v) => v + PAGE)}
-                  className="btn-chat mx-auto mt-5 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
-                >
-                  Továbbiak ({list.length - visible})
-                </button>
-              )}
-            </>
-          )}
-        </section>
-      )}
+            ) : (
+              <>
+                <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+                  {house > 0 && <MeghivoPromoCard listView />}
+                  {list.slice(0, visible).map((p) => (
+                    <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
+                  ))}
+                </div>
+                {list.length > visible && (
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => v + PAGE)}
+                    className="btn-chat mx-auto mt-5 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
+                  >
+                    Továbbiak ({list.length - visible})
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }

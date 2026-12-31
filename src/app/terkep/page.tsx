@@ -4,6 +4,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ProvidersMap } from "@/components/map/providers-map";
 import { getApprovedProviders } from "@/lib/approved-providers";
 
+/** A térkép sávjának háttere; a fejléc lekerekített alja is ebbe fut át. */
+const MAP_BG = "#E1ECEA";
+
 export const revalidate = 60;
 
 export const metadata = {
@@ -19,12 +22,10 @@ export default async function TerkepPage() {
 
   return (
     <div>
-      <PageHeader icon={MapIcon} title="Térképes keresés" description="Keress rá a településre, vagy válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
-      <div className="mx-auto max-w-7xl px-4 pb-10 pt-4 sm:px-6 sm:pb-16 lg:px-8">
-        <Suspense fallback={<div className="min-h-[60vh]" />}>
-          <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} />
-        </Suspense>
-      </div>
+      <PageHeader icon={MapIcon} title="Térképes keresés" bottomBg={MAP_BG} description="Keress rá a településre, vagy válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
+      <Suspense fallback={<div className="min-h-[60vh]" style={{ backgroundColor: MAP_BG }} />}>
+        <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} background={MAP_BG} />
+      </Suspense>
     </div>
   );
 }
