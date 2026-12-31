@@ -53,7 +53,7 @@ export function HungaryMap({
             strokeLinejoin="round"
             className={cn(
               "cursor-pointer stroke-[#84AAA6] outline-none transition-[fill] duration-300 focus-visible:stroke-[#2D5854]",
-              county === c.name ? "fill-[#9DBFBA]" : "fill-[#F0F6F5] hover:fill-[#DFECEA] focus-visible:fill-[#DFECEA]",
+              county === c.name ? "fill-[#9DBFBA]" : "fill-white hover:fill-[#EDF4F3] focus-visible:fill-[#EDF4F3]",
             )}
           >
             <title>{c.name}</title>
