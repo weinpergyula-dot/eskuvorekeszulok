@@ -134,8 +134,20 @@ export function HungaryMap({
         </g>
       </svg>
 
-      {/* Megyeszékhelyek */}
+      {/* Megyenevek (csak desktopon, halványan), megyeszékhelyek, darabszámok */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
+        {MAP_COUNTIES.map(({ name, label }) => label && (
+          <span
+            key={name}
+            className={cn(
+              "absolute hidden -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center text-[12px] font-semibold uppercase leading-[1.2] tracking-[0.06em] lg:block",
+              county === name ? "text-[#4A726E]" : "text-[#6B8E8A]",
+            )}
+            style={at(label.x, label.y)}
+          >
+            {label.lines.map((line) => <span key={line} className="block">{line}</span>)}
+          </span>
+        ))}
         {MAP_COUNTIES.map(({ seat }) => seat && (
           <div key={seat.name} className="absolute" style={at(seat.x, seat.y)}>
             <span className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#404040] sm:h-2 sm:w-2" />
