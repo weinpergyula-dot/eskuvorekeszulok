@@ -1,23 +1,25 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowRight, ChevronDown, Map as MapIcon } from "lucide-react";
+import { ChevronDown, Map as MapIcon } from "lucide-react";
 import { SettlementSearch } from "@/components/map/settlement-search";
+import type { Settlement } from "@/lib/settlements";
 import { cn } from "@/lib/utils";
 
-/** A térkép címe; a listán beállított kategóriaszűrőt (a ProvidersContent a
-    címsorban tartja) mindig átviszi. */
-function mapHref(params: Record<string, string>) {
+/** A térképes keresés címe; a listán beállított kategóriaszűrőt (a
+    ProvidersContent a címsorban tartja) átviszi. */
+function searchHref({ name, county }: Settlement) {
   const qs = new URLSearchParams();
   const category = new URLSearchParams(window.location.search).get("category");
   if (category) qs.set("category", category);
-  for (const [key, value] of Object.entries(params)) qs.set(key, value);
-  return `/terkep${qs.size ? `?${qs}` : ""}`;
+  qs.set("county", county);
+  qs.set("telepules", name);
+  return `/terkep?${qs}`;
 }
 
 /**
  * A főoldal „Térképes keresés” gombja: településkeresőt nyit, a választott
- * település megyéjének térképére és szolgáltatóihoz visz.
+ * település megyéjének szolgáltatóihoz visz.
  */
 export function MapViewButton() {
   const [open, setOpen] = useState(false);
@@ -39,15 +41,8 @@ export function MapViewButton() {
         <div id={panelId} className="mt-2 rounded-xl border border-gray-200 bg-white p-3">
           <SettlementSearch
             autoFocus
-            onSelect={(s) => window.location.assign(mapHref({ county: s.county, telepules: s.name }))}
+            onSelect={(s) => window.location.assign(searchHref(s))}
           />
-          <a
-            href="/terkep"
-            onClick={(e) => { e.currentTarget.href = mapHref({}); }}
-            className="mt-2.5 inline-flex items-center gap-1 text-[15px] font-semibold text-[#5C8480] hover:underline"
-          >
-            Teljes térkép megnyitása <ArrowRight className="h-4 w-4" />
-          </a>
         </div>
       )}
     </div>

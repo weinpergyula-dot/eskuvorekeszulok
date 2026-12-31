@@ -1,9 +1,7 @@
-/** Település a térképes kereséshez; x, y a térkép SVG-koordinátái. */
+/** Település a térképes kereséshez. */
 export interface Settlement {
   name: string;
   county: string;
-  x: number;
-  y: number;
 }
 
 let cache: Promise<Settlement[]> | null = null;
@@ -16,7 +14,7 @@ let cache: Promise<Settlement[]> | null = null;
 export function loadSettlements(): Promise<Settlement[]> {
   cache ??= import("./settlements.json")
     .then(({ default: data }) =>
-      (data.settlements as [string, number, number, number][]).map(([name, c, x, y]) => ({ name, county: data.counties[c], x, y })),
+      (data.settlements as [string, number][]).map(([name, c]) => ({ name, county: data.counties[c] })),
     )
     .catch((e) => {
       cache = null; // a következő próbálkozás újratölti
