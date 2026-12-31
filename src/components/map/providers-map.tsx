@@ -177,7 +177,14 @@ export function ProvidersMap({
     <div>
       {/* Térkép: színes sáv, alul elválasztó vonallal */}
       <div className="border-b border-[#84AAA6]/50 pb-6 pt-1 sm:pb-8" style={{ backgroundColor: background }}>
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Desktopon a térkép üres bal felső sarkában, mobilon fölötte */}
+          <a
+            href={`/${query ? `?${query}` : ""}#szolgaltatok`}
+            className="btn-chat z-10 mb-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold lg:absolute lg:left-8 lg:top-2 lg:mb-0"
+          >
+            <LayoutGrid className="h-4 w-4" /> Listás nézet
+          </a>
           {/* A szélesség korlátja miatt a térkép a fejléc alatt egyben elfér. */}
           <div
             ref={mapRef}
@@ -200,12 +207,6 @@ export function ProvidersMap({
           <SettlementSearch onSelect={(s) => changeCounty(s.county, s)} className="sm:w-64" />
           <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
           <FilterSelect value={county} onChange={changeCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
-          <a
-            href={`/${query ? `?${query}` : ""}#szolgaltatok`}
-            className="btn-chat inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold sm:ml-auto"
-          >
-            <LayoutGrid className="h-4 w-4" /> Listás nézet
-          </a>
         </div>
 
         {!county ? (
