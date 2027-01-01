@@ -153,11 +153,6 @@ export function ProvidersMap({
 
   /* A saját digitális meghívónk minden megyében elérhető. */
   const house = category === HOUSE_CATEGORY ? HOUSE_OFFER_COUNT : 0;
-  const counts = useMemo(
-    () => Object.fromEntries(Object.entries(providersByCounty).map(([name, list]) => [name, list.length + house])),
-    [providersByCounty, house],
-  );
-
   const list = county === NATIONWIDE ? nationwide : providersByCounty[county] ?? [];
   const total = list.length + house;
 
@@ -192,11 +187,8 @@ export function ProvidersMap({
             style={{ maxWidth: `max(20rem, calc((100svh - 6rem) * ${MAP_ASPECT.toFixed(3)}))` }}
           >
             <div className="-mx-2 sm:mx-0">
-              <HungaryMap county={county} onSelectCounty={changeCounty} counts={counts} />
+              <HungaryMap county={county} onSelectCounty={changeCounty} />
             </div>
-            <p className="mt-3 text-sm text-gray-600">
-              A számok az országosan vállaló szolgáltatókat is tartalmazzák.
-            </p>
           </div>
         </div>
       </div>
