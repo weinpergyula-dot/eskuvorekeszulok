@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { SearchX, ChevronDown, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { MapViewButton } from "@/components/home/map-view-button";
 import { addPagingParams, ListEnd, pagedItems, useListPaging } from "@/components/providers/list-paging";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
@@ -395,7 +394,6 @@ export function ProvidersContent({
             row. A főoldalon a kategória-legördülő csak a Szűrő gombra nyílik
             ki. */}
         <div className="lg:hidden space-y-2">
-          {hideCategoryPills && <MapViewButton />}
           {/* A főoldalon a kategória-legördülő is a Szűrő
               gombra jelenik meg; a választás a
               gyorskategória-csempékkel és a szekciócímmel szinkronban marad
