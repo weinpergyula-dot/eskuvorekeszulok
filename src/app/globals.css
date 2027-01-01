@@ -2129,6 +2129,12 @@ html.a11y-underline a { text-decoration: underline !important; }
   backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
+/* Képernyőtől távoli kártyán nincs elmosás: sok kártyánál elfogyna a telefon
+   memóriája. */
+.glass-off :is(.glass, .glass-strong, .glass-dark) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .tile-cta {
   background: linear-gradient(135deg, #95BAB5 0%, #84AAA6 55%, #6B8E8A 100%);
   box-shadow: 0 10px 24px -10px rgba(45, 88, 84, 0.65), inset 0 1px 0 rgba(255,255,255,0.3);
