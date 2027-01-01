@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
-import { displayCount, orderedCategories } from "@/lib/categories";
+import { orderedCategories } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 
 /**
@@ -68,7 +68,6 @@ const TILE_ICONS: Record<ServiceCategory, LucideIcon> = {
 function Tile({
   icon: Icon,
   label,
-  count,
   active,
   onClick,
   className,
@@ -77,7 +76,6 @@ function Tile({
 }: {
   icon: LucideIcon;
   label: string;
-  count?: number;
   active?: boolean;
   onClick: () => void;
   className?: string;
@@ -102,11 +100,6 @@ function Tile({
     >
       <Icon className="h-6 w-6" strokeWidth={1.75} />
       <span className="text-[15px] font-bold leading-tight sm:text-base">{label}</span>
-      {typeof count === "number" && (
-        <span className={cn("text-xs leading-none", active ? "text-[#2D5854]/60" : "text-white/70")}>
-          {count} szolgáltató
-        </span>
-      )}
     </button>
   );
 }
@@ -141,7 +134,6 @@ export function CategoryQuickTiles({ categoryCounts }: { categoryCounts: Record<
       key={c}
       icon={TILE_ICONS[c]}
       label={CATEGORY_LABELS[c]}
-      count={displayCount(c, categoryCounts)}
       active={active === c}
       onClick={() => select(c)}
       className={extra?.className}

@@ -7,9 +7,8 @@ import { CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
 /**
  * A szolgáltatói szekció címe a főoldalon: a gyorskategória-csempéken
  * kiválasztott kategóriát tükrözi ("Összes szolgáltató", vagy a kategória
- * neve, mögötte zárójelben a találatok számával). A ProvidersContent az
- * "eskuvo:category" eseménnyel a mindenkori szűrőt, az "eskuvo:count"
- * eseménnyel a darabszámot jelzi.
+ * neve). A ProvidersContent az "eskuvo:category" eseménnyel jelzi a
+ * mindenkori szűrőt.
  *
  * Mobilon a cím mellett jobbra a szűrő és a kereső ikonja áll. A kereső
  * koppintásra a cím alatt nyílik ki; gépelés közben a lista név, kategória,
@@ -17,20 +16,16 @@ import { CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
  */
 export function ProvidersSectionTitle() {
   const [category, setCategory] = useState("");
-  const [count, setCount] = useState<number | null>(null);
   const [filter, setFilter] = useState({ open: false });
 
   useEffect(() => {
     const h = (e: Event) => setCategory((e as CustomEvent<string>).detail ?? "");
     window.addEventListener("eskuvo:category", h);
-    const c = (e: Event) => setCount((e as CustomEvent<number>).detail);
-    window.addEventListener("eskuvo:count", c);
     const f = (e: Event) => setFilter((e as CustomEvent<{ open: boolean }>).detail);
     window.addEventListener("eskuvo:filter-state", f);
     return () => {
       window.removeEventListener("eskuvo:filter-state", f);
       window.removeEventListener("eskuvo:category", h);
-      window.removeEventListener("eskuvo:count", c);
     };
   }, []);
 
@@ -76,7 +71,6 @@ export function ProvidersSectionTitle() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[18px] md:text-[24px] font-bold text-gray-900">
           {label ?? "Összes szolgáltató"}
-          {label && count !== null && <span className="font-semibold text-gray-500"> ({count})</span>}
         </h2>
         <div className="flex shrink-0 items-center gap-2">
           {/* Mobilon (lg alatt) a kategória-legördülő ezzel nyílik. */}

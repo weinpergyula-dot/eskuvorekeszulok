@@ -2,7 +2,7 @@ import { CATEGORY_LABELS, type ServiceCategory } from "./types";
 
 /**
  * Kategóriákkal kapcsolatos közös szabályok, hogy a csempék, a legördülők,
- * a lábléc és a listázás ugyanazt a sorrendet és darabszámot mutassa.
+ * a lábléc és a listázás ugyanazt a sorrendet mutassa.
  */
 
 /** A saját digitális meghívónk kategóriája. */
@@ -10,12 +10,12 @@ export const HOUSE_CATEGORY: ServiceCategory = "meghivo";
 
 /**
  * A Meghívók között a saját meghívó-szolgáltatásunk is ott van (a lista élén
- * álló kiemelt sávként), ezért regisztrációtól függetlenül eggyel többet
- * mutatunk, mint ahány szolgáltató regisztrált.
+ * álló kiemelt sávként), ezért regisztrációtól függetlenül eggyel többel
+ * számolunk, mint ahány szolgáltató regisztrált.
  */
 export const HOUSE_OFFER_COUNT = 1;
 
-/** A látogatónak mutatott darabszám egy kategóriában. */
+/** Egy kategória kínálata a saját ajánlatunkkal együtt (sorrendhez, szűréshez). */
 export function displayCount(category: string, counts: Record<string, number>) {
   return (counts[category] ?? 0) + (category === HOUSE_CATEGORY ? HOUSE_OFFER_COUNT : 0);
 }
