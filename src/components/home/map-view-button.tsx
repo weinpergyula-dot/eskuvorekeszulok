@@ -8,7 +8,7 @@ import type { Settlement } from "@/lib/settlements";
 import { cn } from "@/lib/utils";
 
 /** A töltésjelzés legalább ennyi ideig látszik, hogy el lehessen olvasni. */
-const MIN_LOADING_MS = 3000;
+const MIN_LOADING_MS = 2000;
 
 /** A térképes keresés címe; a listán beállított kategóriaszűrőt (a
     ProvidersContent a címsorban tartja) átviszi. */

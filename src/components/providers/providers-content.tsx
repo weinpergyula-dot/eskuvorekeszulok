@@ -53,12 +53,14 @@ export function SelectionChip({
 
 // ── Small dropdown ──────────────────────────────────────────────────────────
 export function FilterSelect({
-  value, onChange, options, placeholder, fullWidthMobile = false, className, chipIcon: ChipIcon,
+  value, onChange, options, placeholder, allLabel = placeholder, fullWidthMobile = false, className, chipIcon: ChipIcon,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder: string;
+  /** A lista első, szűrést törlő sora; alapból a placeholder. */
+  allLabel?: string;
   fullWidthMobile?: boolean;
   className?: string;
   /** Ha meg van adva, a kiválasztott érték a térképes kereső
@@ -105,7 +107,7 @@ export function FilterSelect({
             onClick={() => { onChange(""); setOpen(false); }}
             className={cn("w-full text-left px-4 py-2.5 text-base transition-colors", !value ? "text-[#84AAA6] bg-[#84AAA6]/10 font-medium" : "text-gray-900 hover:bg-[#84AAA6]/10 hover:text-[#84AAA6]")}
           >
-            {placeholder}
+            {allLabel}
           </button>
           {options.map((opt) => (
             <button
@@ -516,7 +518,7 @@ export function ProvidersContent({
               gyorskategória-csempékkel és a szekciócímmel szinkronban marad
               (eskuvo:category esemény). */}
           {(!hideCategoryPills || filterOpen) && (
-            <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
+            <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Válassz kategóriát" allLabel="Összes kategória" fullWidthMobile />
           )}
           <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2">
             <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
