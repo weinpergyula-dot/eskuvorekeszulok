@@ -233,7 +233,7 @@ export function ProvidersMap({
               )}
             </div>
           )}
-          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile className="sm:w-auto sm:min-w-80" chipIcon={Tag} />
+          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Válassz kategóriát" allLabel="Összes kategória" fullWidthMobile className="sm:w-auto sm:min-w-80" chipIcon={Tag} />
           {/* Megyeszűrő csak választás előtt; utána a térképen vagy a
               Módosítom gombbal lehet váltani. */}
           {!county && (
