@@ -4,6 +4,7 @@ import { MobileHeroBanner } from "@/components/home/mobile-hero-banner";
 import { ProvidersContent } from "@/components/providers/providers-content";
 import { CategoryQuickTiles } from "@/components/home/category-quick-tiles";
 import { ProvidersSectionTitle } from "@/components/home/providers-section-title";
+import { SettlementPanel } from "@/components/home/map-view-button";
 import { VisitTracker } from "@/components/home/visit-tracker";
 import { HomeLoader } from "@/components/home/home-loader";
 import { getApprovedProviders } from "@/lib/approved-providers";
@@ -42,6 +43,14 @@ export default async function HomePage() {
         </div>
         {/* Lefelé kerekedő átmenet a fehér tartalomba */}
         <div className="h-6 rounded-t-3xl bg-white" aria-hidden />
+      </div>
+
+      {/* Településkereső – a listán kívül, hogy a #szolgaltatok horgony
+          közvetlenül a listához vigyen. Mobilon a lista vezérlői közt gomb nyitja. */}
+      <div className="hidden bg-white lg:block">
+        <div className="mx-auto max-w-7xl px-8 pb-4 pt-4">
+          <SettlementPanel />
+        </div>
       </div>
 
       {/* Teljes szolgáltatói lista */}

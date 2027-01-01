@@ -371,9 +371,6 @@ export function ProvidersContent({
         </div>
       )}
 
-      {/* Desktop: településkereső a lista címe fölött */}
-      {hideCategoryPills && <div className="mb-5 hidden w-80 lg:block"><MapViewButton /></div>}
-
       {/* ── Controls ── */}
       <div ref={listTopRef} className="mb-6">
         {/* Desktop: title left, view + sort right */}

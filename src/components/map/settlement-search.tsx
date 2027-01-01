@@ -12,10 +12,13 @@ import { cn } from "@/lib/utils";
 export function SettlementSearch({
   onSelect,
   autoFocus = false,
+  large = false,
   className,
 }: {
   onSelect: (settlement: Settlement) => void;
   autoFocus?: boolean;
+  /** Nagyobb, lekerekített mező (a főoldal desktop keresője). */
+  large?: boolean;
   className?: string;
 }) {
   const listId = useId();
@@ -66,7 +69,7 @@ export function SettlementSearch({
 
   return (
     <div ref={rootRef} className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+      <Search className={cn("pointer-events-none absolute top-1/2 -translate-y-1/2", large ? "left-5 h-5 w-5 text-[#5C8480]" : "left-3 h-4 w-4 text-gray-400")} />
       <input
         ref={inputRef}
         type="text"
@@ -83,7 +86,12 @@ export function SettlementSearch({
         onKeyDown={onKeyDown}
         placeholder="Írd be a települést…"
         /* 16px, hogy iOS-en fókuszáláskor ne nagyítson rá az oldal */
-        className="w-full rounded-xl border border-gray-200 bg-white py-1.5 pl-9 pr-3 text-base text-gray-900 placeholder:text-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#84AAA6]"
+        className={cn(
+          "w-full border bg-white text-gray-900 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#84AAA6]",
+          large
+            ? "h-14 rounded-full border-[#84AAA6]/60 pl-13 pr-6 text-[17px] placeholder:text-gray-500"
+            : "rounded-xl border-gray-200 py-1.5 pl-9 pr-3 text-base placeholder:text-gray-400",
+        )}
       />
       {showList && (
         <div className="absolute left-0 top-full z-40 mt-1 max-h-80 w-full min-w-56 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg">

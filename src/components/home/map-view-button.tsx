@@ -21,15 +21,10 @@ function searchHref({ name, county }: Settlement) {
   return `/terkep?${qs}#lista`;
 }
 
-/**
- * A főoldal „Keress település alapján” gombja: településkeresőt nyit, a választott
- * település megyéjének szolgáltatóihoz visz. Amíg az oldal tölt, a háttér
- * elsötétül, és töltésjelzés látszik.
- */
-export function MapViewButton() {
-  const [open, setOpen] = useState(false);
+/** A választott település megyéjének szolgáltatóihoz visz. Amíg az oldal tölt,
+    a háttér elsötétül, és töltésjelzés látszik (`overlay`). */
+function useGoToSettlement() {
   const [loading, setLoading] = useState<Settlement | null>(null);
-  const panelId = useId();
 
   /* A böngésző Vissza gombjával visszatérve (bfcache), vagy ha a betöltés
      megszakadt, ne ragadjon kint a töltésjelzés. */
@@ -49,6 +44,28 @@ export function MapViewButton() {
     setTimeout(() => window.location.assign(searchHref(s)), MIN_LOADING_MS);
   };
 
+  const overlay = loading && createPortal(
+    <div className="fixed inset-0 z-[9990] grid place-items-center bg-black/50 px-6">
+      <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 text-center shadow-xl">
+        <Loader2 className="h-9 w-9 animate-spin text-[#5C8480]" />
+        <p className="text-base text-gray-900">
+          Szolgáltatók betöltése
+          <span className="block text-[18px] font-bold">{loading.name}</span>
+        </p>
+      </div>
+    </div>,
+    document.body,
+  );
+
+  return { select, overlay };
+}
+
+/** Mobilon: „Keress település alapján” gomb, ami kinyitja a településkeresőt. */
+export function MapViewButton() {
+  const [open, setOpen] = useState(false);
+  const { select, overlay } = useGoToSettlement();
+  const panelId = useId();
+
   return (
     <div>
       <button
@@ -67,18 +84,45 @@ export function MapViewButton() {
           <SettlementSearch autoFocus onSelect={select} />
         </div>
       )}
-      {loading && createPortal(
-        <div className="fixed inset-0 z-[9990] grid place-items-center bg-black/50 px-6">
-          <div role="status" className="flex flex-col items-center gap-3 rounded-2xl bg-white px-8 py-6 text-center shadow-xl">
-            <Loader2 className="h-9 w-9 animate-spin text-[#5C8480]" />
-            <p className="text-base text-gray-900">
-              Szolgáltatók betöltése
-              <span className="block text-[18px] font-bold">{loading.name}</span>
-            </p>
-          </div>
-        </div>,
-        document.body,
-      )}
+      {overlay}
+    </div>
+  );
+}
+
+const CITIES: Settlement[] = [
+  { name: "Budapest", county: "Budapest" },
+  { name: "Debrecen", county: "Hajdú-Bihar" },
+  { name: "Szeged", county: "Csongrád-Csanád" },
+  { name: "Győr", county: "Győr-Moson-Sopron" },
+  { name: "Pécs", county: "Baranya" },
+  { name: "Miskolc", county: "Borsod-Abaúj-Zemplén" },
+];
+
+/** „Hol lesz az esküvő?” sáv: mindig látható településkereső, alatta a
+    nagyvárosok gyorsgombjai. */
+export function SettlementPanel() {
+  const { select, overlay } = useGoToSettlement();
+
+  return (
+    <div className="rounded-[28px] bg-[#F0F6F5] px-4 py-6 text-center sm:px-8 sm:py-7">
+      <h2 className="text-[20px] font-bold text-gray-900 sm:text-[22px]">Hol lesz az esküvő?</h2>
+      <p className="mt-1 text-base text-gray-600">
+        Írd be a települést, és megmutatjuk, kik vállalnak ott esküvőt.
+      </p>
+      <SettlementSearch large onSelect={select} className="mx-auto mt-4 max-w-xl text-left" />
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {CITIES.map((c) => (
+          <button
+            key={c.name}
+            type="button"
+            onClick={() => select(c)}
+            className="cursor-pointer rounded-full border border-[#84AAA6]/50 bg-white px-4 py-2 text-[15px] leading-tight text-[#4A726E] transition-colors hover:bg-[#E1ECEA]"
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
+      {overlay}
     </div>
   );
 }
