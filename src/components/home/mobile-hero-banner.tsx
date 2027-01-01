@@ -425,6 +425,19 @@ export function MobileHeroBanner() {
   const paused = override ?? reduced;
   const loggedIn = useIsLoggedIn();
 
+  /* Ha a banner kigördült a képernyőről, a vetítés, a videó és az animációk
+     megállnak (globals.css .mobile-hero[data-offscreen]): a lista böngészése
+     közben ne terheljék a telefont. */
+  const sectionRef = useRef<HTMLElement>(null);
+  const [offscreen, setOffscreen] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => setOffscreen(!entries[entries.length - 1].isIntersecting), { rootMargin: "100px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   /* Ha a videó nem tölthető be, a dia sima, időzített fotós diaként megy. */
   const [videoFailed, setVideoFailed] = useState(false);
 
@@ -441,10 +454,12 @@ export function MobileHeroBanner() {
     document.querySelector<HTMLVideoElement>(`video[data-slide="${i}"]`);
   const indexRef = useRef(index);
   const pausedRef = useRef(paused);
+  const offscreenRef = useRef(offscreen);
   useEffect(() => {
     indexRef.current = index;
     pausedRef.current = paused;
-  }, [index, paused]);
+    offscreenRef.current = offscreen;
+  }, [index, paused, offscreen]);
   useEffect(() => {
     const first = slideVideo(0);
     const mobile = window.matchMedia("(max-width: 767px)").matches;
@@ -492,7 +507,7 @@ export function MobileHeroBanner() {
        semmi abból, ami mögötte már lement. */
     const onLoaderDone = () => {
       const v = slideVideo(0);
-      if (!v || indexRef.current !== 0) return;
+      if (!v || indexRef.current !== 0 || offscreenRef.current) return;
       v.muted = true;
       v.currentTime = 0;
       v.play().catch(() => {});
@@ -553,14 +568,22 @@ export function MobileHeroBanner() {
     return () => timers.forEach(clearTimeout);
   }, [index, reduced]);
 
+  /* Képernyőn kívül a videó áll, visszatérve onnan folytatja. */
+  useEffect(() => {
+    if (!offscreen) return;
+    const v = slideVideo(indexRef.current);
+    v?.pause();
+    return () => { if (v && !reduced && Number(v.dataset.slide) === indexRef.current) v.play().catch(() => {}); };
+  }, [offscreen, reduced]);
+
   /* Lapozás: a videós dia FADE_OUT_MS-sel a videó vége előtt vált, a többi
      INTERVAL_MS után. A videós diánál csak egy tartalék időzítő fut. */
   const videoDrives = !!SLIDES[index].video && !reduced && !videoFailed;
   useEffect(() => {
-    if (paused) return;
+    if (paused || offscreen) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), videoDrives ? VIDEO_SAFETY_MS : INTERVAL_MS);
     return () => clearTimeout(t);
-  }, [paused, index, videoDrives]);
+  }, [paused, offscreen, index, videoDrives]);
 
   /* Legyintéssel is lapozható. */
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -579,7 +602,6 @@ export function MobileHeroBanner() {
 
   /* A banner a képernyő alját éri el: tudnia kell, mekkora sáv van fölötte
      (figyelmeztető csík + fejléc). Csak a lap tetején mérünk. */
-  const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -622,6 +644,7 @@ export function MobileHeroBanner() {
   return (
     <section
       ref={sectionRef}
+      data-offscreen={offscreen || undefined}
       className="mobile-hero relative z-20 -mt-6 overflow-hidden rounded-b-[32px] border-b border-white bg-black"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
