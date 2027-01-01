@@ -2,7 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { Provider } from "@/lib/types";
 
 /** A jóváhagyott, aktív szolgáltatók értékelési adatokkal, és a kategóriánkénti
-    darabszámok (főoldal, térképes nézet). Hiba esetén üres listát ad. */
+    darabszámok (főoldal, térképes nézet). Hiba esetén üres listát ad. A lista
+    teljes egészében a böngészőbe kerül, ezért elérhetőség nincs benne. */
 export async function getApprovedProviders(): Promise<{
   providers: Provider[];
   categoryCounts: Record<string, number>;
@@ -18,7 +19,7 @@ export async function getApprovedProviders(): Promise<{
       .or("active.is.null,active.eq.true")
       .order("created_at", { ascending: false });
 
-    const raw = (data as Provider[]) ?? [];
+    const raw = ((data as Provider[]) ?? []).map((p) => ({ ...p, email: "", phone: "", pending_changes: null, rejection_reason: null }));
     for (const p of raw) {
       for (const c of (p.categories as string[] | undefined) ?? []) {
         categoryCounts[c] = (categoryCounts[c] ?? 0) + 1;
