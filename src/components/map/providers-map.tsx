@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUp, LayoutGrid, MapPin, SearchX, X } from "lucide-react";
+import { ArrowUp, LayoutGrid, MapPin, SearchX, Tag } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
 import { ProviderRow } from "@/components/providers/provider-tile";
-import { FilterSelect } from "@/components/providers/providers-content";
+import { FilterSelect, SelectionChip } from "@/components/providers/providers-content";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
 import { MAP_COUNTIES } from "@/lib/hungary-map";
 import { loadSettlements, type Settlement } from "@/lib/settlements";
@@ -219,29 +219,10 @@ export function ProvidersMap({
       >
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           {county && !editing ? (
-            <div className="flex items-center gap-2 rounded-xl border border-[#84AAA6]/50 bg-[#F0F6F5] py-1 pl-3 pr-1 text-base text-gray-900">
-              <MapPin className="h-4 w-4 shrink-0 text-[#5C8480]" />
-              <span className="min-w-0 flex-1 truncate font-semibold">
-                {county === NATIONWIDE ? "Országosan vállalók" : place?.name ?? county}
-                {place && place.name !== county && <span className="font-normal text-gray-600">, {county}</span>}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-[#4A726E] underline underline-offset-2 hover:text-[#2D5854]"
-              >
-                Módosítom
-              </button>
-              <button
-                type="button"
-                onClick={() => changeCounty("")}
-                aria-label="Választás törlése"
-                title="Választás törlése"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 hover:text-gray-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            <SelectionChip icon={MapPin} onEdit={() => setEditing(true)} onClear={() => changeCounty("")}>
+              <span className="font-semibold">{county === NATIONWIDE ? "Országosan vállalók" : place?.name ?? county}</span>
+              {place && place.name !== county && <span className="text-gray-600">, {county}</span>}
+            </SelectionChip>
           ) : (
             <div className="flex items-center gap-2">
               <SettlementSearch autoFocus={editing} onSelect={(s) => changeCounty(s.county, s)} className="min-w-0 flex-1 sm:w-64 sm:flex-none" />
@@ -252,7 +233,7 @@ export function ProvidersMap({
               )}
             </div>
           )}
-          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile className="sm:w-80" />
+          <FilterSelect value={category} onChange={changeCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile className="sm:w-auto sm:min-w-80" chipIcon={Tag} />
           {/* Megyeszűrő csak választás előtt; utána a térképen vagy a
               Módosítom gombbal lehet váltani. */}
           {!county && (
