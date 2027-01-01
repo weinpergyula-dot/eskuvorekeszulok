@@ -639,6 +639,12 @@ export function MobileHeroBanner() {
     scrollToAligned(target, s.category ? -18 : -26, window.matchMedia(REDUCED_QUERY).matches);
   };
 
+  /* A banner alján lévő nyíl: csak lejjebb görget, a választott kategória marad. */
+  const scrollDown = () => {
+    const target = document.getElementById("kategoriak");
+    if (target) scrollToAligned(target, -26, window.matchMedia(REDUCED_QUERY).matches);
+  };
+
   const active = SLIDES[index];
 
   return (
@@ -911,7 +917,7 @@ export function MobileHeroBanner() {
           >
             {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
           </button>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {SLIDES.map((s, i) => (
               <button
                 key={s.key}
@@ -935,6 +941,20 @@ export function MobileHeroBanner() {
             ))}
           </div>
         </div>
+        {/* Középen lefelé egyre kisebb nyilak, amelyek hullámban futnak le;
+            a legkeskenyebb kijelzőkön a pontok mellett nem férnének el. */}
+        <button
+          type="button"
+          onClick={scrollDown}
+          aria-label="Görgetés lejjebb"
+          className={`absolute left-1/2 top-1/2 hidden w-9 -translate-x-1/2 -translate-y-1/2 cursor-pointer justify-center min-[350px]:flex ${active.tone === "light" ? "text-gray-500" : "text-gray-300"}`}
+        >
+          <svg aria-hidden width="36" height="48" viewBox="0 0 36 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path className="mobile-hero-down" d="M3 3 18 14 33 3" />
+            <path className="mobile-hero-down" d="M7.5 20 18 28 28.5 20" />
+            <path className="mobile-hero-down" d="M12 35 18 39.5 24 35" />
+          </svg>
+        </button>
       </div>
     </section>
   );

@@ -335,6 +335,7 @@ export function ProviderTile({
    Megnézem gomb. A „Bővebben” a teljes bemutatkozást, a chatet és az
    ajánlatkérést nyitja le. Az arany partner dupla arany keretet és arany
    gombot kap. */
+const GOLD_CHAT = "bg-[#FBF6EA] text-[#8F6A2A] ring-1 ring-inset ring-[#C9A96A]/55 hover:bg-[#F5ECD8]";
 const GOLD_CTA = "bg-[linear-gradient(135deg,#CDAE72,#B8925A_60%,#9C7840)] text-white hover:brightness-105";
 
 export function ProviderRow({
@@ -503,7 +504,7 @@ export function ProviderRow({
                 <div className="mt-3 flex items-center gap-2">
                   <ChatLink
                     href={`/profil?tab=chat&with=${provider.user_id}`}
-                    className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full btn-chat text-[13px] font-semibold"
+                    className={cn("flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold", gold ? GOLD_CHAT : "btn-chat")}
                   >
                     <MessageCircle className="h-3.5 w-3.5" /> Chat
                   </ChatLink>
