@@ -4,6 +4,7 @@ import { MapPin, Star, Eye, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, type Provider } from "@/lib/types";
 import { useState } from "react";
+import { HeroPhoto } from "@/components/providers/hero-photo";
 import { FEATURED_COLOR, FEATURED_LABEL, GalleryViewer, SlideBars, useSlideshow } from "@/components/providers/provider-tile";
 
 /* ── A szolgáltatói profil nagy fotós kártyája ──────────────────────────
@@ -58,8 +59,7 @@ export function ProviderHero({
               aria-label="Képek megtekintése"
               className="h-full w-full shrink-0 snap-center cursor-zoom-in"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={i === 0 ? provider.full_name : ""} className="h-full w-full object-cover" />
+              <HeroPhoto src={src} alt={i === 0 ? provider.full_name : ""} near={Math.abs(i - idx) <= 1} />
             </button>
           ))}
         </div>
