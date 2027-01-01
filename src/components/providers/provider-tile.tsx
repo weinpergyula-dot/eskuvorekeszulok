@@ -329,23 +329,32 @@ export function ProviderTile({
   );
 }
 
-/* ── Listanézet sora (új dizájn) ─────────────────────────────────────────
-   Bal oldalt lekerekített fotó (rajta a kiemelt jelzés), középen kategória,
-   név, hely és értékelés, jobbra kedvenc és rózsaszín nyíl. A rövid
-   bemutatkozás itt is a „Bemutatkozás” gombra nyílik le, a kártya
-   keretén belül. */
+/* ── Listanézet sora („magazin” kártya) ──────────────────────────────────
+   Bal oldalt a kártya széléig kifutó, magától lapozó fotó, jobbra
+   kategória, név és a bemutatkozás eleje, alul megye, értékelés és a
+   Megnézem gomb. A „Bővebben” a teljes bemutatkozást, a chatet és az
+   ajánlatkérést nyitja le. Az arany partner dupla arany keretet és arany
+   gombot kap. */
+const GOLD_CTA = "bg-[linear-gradient(135deg,#CDAE72,#B8925A_60%,#9C7840)] text-white hover:brightness-105";
+
 export function ProviderRow({
   provider,
   isOwner = false,
   backTo,
+  disableLink = false,
 }: {
   provider: Provider;
   isOwner?: boolean;
   backTo?: string;
+  /** Előnézet (pl. a saját profil): a gomb látszik, de nem visz sehova. */
+  disableLink?: boolean;
 }) {
+  const gold = provider.featured === "gold";
   const anchorId = backTo ? `provider-${provider.id}` : undefined;
   const backHref = backTo ? `${backTo.replace(/#.*$/, "")}#${anchorId}` : undefined;
-  const detailHref = backHref
+  const detailHref = disableLink
+    ? undefined
+    : backHref
     ? `/providers/${provider.id}?from=${encodeURIComponent(backHref)}`
     : `/providers/${provider.id}`;
   const [open, setOpen] = useState(false);
@@ -361,12 +370,26 @@ export function ProviderRow({
   const counties = provider.counties ?? [];
   const cats = provider.categories ?? [];
   const intro = provider.description?.trim();
+  const ctaClass = cn(
+    "inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold lg:h-9 lg:w-auto lg:pl-4 lg:pr-3",
+    gold ? GOLD_CTA : "tile-cta"
+  );
+  const ctaContent = (
+    <>
+      <span className="hidden lg:inline">Megnézem</span>
+      <ArrowRight className="h-4 w-4" />
+    </>
+  );
 
   return (
     <article
       id={anchorId}
-      data-featured={provider.featured ?? undefined}
-      className="relative scroll-mt-24 overflow-hidden rounded-[22px] bg-white ring-1 ring-[#E7EDEC] shadow-[0_20px_44px_-26px_rgba(20,45,42,0.45)] lg:rounded-[24px]"
+      className={cn(
+        "relative scroll-mt-24 overflow-hidden rounded-[22px] bg-white lg:rounded-[24px]",
+        gold
+          ? "ring-[1.5px] ring-[#C9A96A] shadow-[0_24px_46px_-26px_rgba(140,100,20,0.55)]"
+          : "ring-1 ring-[#E7EDEC] shadow-[0_20px_44px_-26px_rgba(20,45,42,0.45)]"
+      )}
     >
       <div className="flex min-h-[196px] lg:min-h-[232px]">
         {/* A kép a kártya széléig kifut, és magától lapoz. */}
@@ -395,7 +418,12 @@ export function ProviderRow({
             </span>
           )}
           {provider.featured && (
-            <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold leading-none text-[#262626] lg:left-3 lg:top-3 lg:px-2.5 lg:py-1.5 lg:text-[12.5px]">
+            <span
+              className={cn(
+                "pointer-events-none absolute inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold leading-none lg:px-2.5 lg:py-1.5 lg:text-[12.5px]",
+                gold ? "left-3 top-3 text-[#6E5220] lg:left-4 lg:top-4" : "left-2 top-2 text-[#262626] lg:left-3 lg:top-3"
+              )}
+            >
               <Flame className={cn("h-3.5 w-3.5", FEATURED_COLOR[provider.featured])} />
               {FEATURED_LABEL[provider.featured]}
             </span>
@@ -409,7 +437,7 @@ export function ProviderRow({
 
         <div className="flex min-w-0 flex-1 flex-col pb-3 pl-4 pr-3.5 pt-4 lg:pb-4 lg:pl-7 lg:pr-5 lg:pt-6">
           {cats.length > 0 && (
-            <p className={cn("truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5C8480] lg:text-[11px] lg:tracking-[0.16em]", !isOwner && "pr-9")}>
+            <p className={cn("truncate text-[10px] font-semibold uppercase tracking-[0.1em] lg:text-[11px] lg:tracking-[0.16em]", gold ? "text-[#8F6A2A]" : "text-[#5C8480]", !isOwner && "pr-9")}>
               {cats.slice(0, 2).map((c) => CATEGORY_LABELS[c] ?? c).join(" · ")}
             </p>
           )}
@@ -423,13 +451,13 @@ export function ProviderRow({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="mt-1 inline-flex w-fit cursor-pointer items-center gap-1 py-1 text-[13px] font-semibold text-[#5C8480]"
+            className={cn("mt-1 inline-flex w-fit cursor-pointer items-center gap-1 py-1 text-[13px] font-semibold", gold ? "text-[#8F6A2A]" : "text-[#5C8480]")}
           >
             {open ? "Kevesebb" : "Bővebben"}
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </button>
 
-          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E1E9E8] pt-2.5 lg:pt-3.5">
+          <div className={cn("mt-auto flex items-center justify-between gap-2 border-t pt-2.5 lg:pt-3.5", gold ? "border-[#E9DDC3]" : "border-[#E1E9E8]")}>
             <div className="flex min-w-0 items-center gap-2 text-[12.5px] text-[#5f6b69] lg:gap-3 lg:text-[14px]">
               {counties.length > 0 && (
                 <span className="inline-flex min-w-0 items-center gap-1">
@@ -445,14 +473,13 @@ export function ProviderRow({
               </span>
             </div>
             {/* Mobilon csak a nyíl fér el. */}
-            <a
-              href={detailHref}
-              aria-label={`${provider.full_name} – megnézem`}
-              className="tile-cta inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold lg:h-9 lg:w-auto lg:pl-4 lg:pr-3"
-            >
-              <span className="hidden lg:inline">Megnézem</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
+            {detailHref ? (
+              <a href={detailHref} aria-label={`${provider.full_name} – megnézem`} className={ctaClass}>
+                {ctaContent}
+              </a>
+            ) : (
+              <span aria-hidden className={ctaClass}>{ctaContent}</span>
+            )}
           </div>
         </div>
 
@@ -483,7 +510,7 @@ export function ProviderRow({
                   <LoginGateLink
                     href={quoteHrefFor(provider)}
                     message="Az ajánlatkérés csak regisztrált felhasználók számára érhető el."
-                    className="tile-cta flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold"
+                    className={cn("flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold", gold ? GOLD_CTA : "tile-cta")}
                   >
                     <Send className="h-3.5 w-3.5" /> Ajánlatkérés
                   </LoginGateLink>
@@ -493,6 +520,7 @@ export function ProviderRow({
           </div>
         </div>
       </div>
+      {gold && <span aria-hidden className="pointer-events-none absolute inset-1.5 rounded-[17px] border border-[#C9A96A]/55 lg:rounded-[19px]" />}
       {viewerAt !== null && (
         <GalleryViewer
           provider={provider}

@@ -10,7 +10,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { Clock, Pencil, X, XCircle, ImagePlus, FileText, ExternalLink } from "lucide-react";
 import { COUNTIES, CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
 import type { Provider, UserRole } from "@/lib/types";
-import { ProviderTile } from "@/components/providers/provider-tile";
+import { ProviderRow } from "@/components/providers/provider-tile";
 import { compressImage, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, ALLOWED_IMAGE_TYPES, ALLOWED_IMAGE_ACCEPT } from "@/lib/image-utils";
 
 interface Props {
@@ -126,7 +126,7 @@ function ProfileView({
   return (
     <div className="space-y-4">
       {isFirstSubmission ? (
-        <div className="space-y-2 max-w-sm">
+        <div className="space-y-2 max-w-[600px]">
           <div className="flex items-center justify-between gap-3">
             {isRejected ? (
               <p className="text-xs font-semibold uppercase tracking-wide text-red-600 flex items-center gap-1.5">
@@ -141,11 +141,11 @@ function ProfileView({
           </div>
           <div className="relative">
             {!isProviderActive && <InactiveBadge />}
-            <ProviderTile provider={provider} isOwner disableLink />
+            <ProviderRow provider={provider} isOwner disableLink />
           </div>
         </div>
       ) : hasPendingUpdate ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="max-w-[600px] space-y-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Élő előnézet</p>
@@ -153,25 +153,25 @@ function ProfileView({
             </div>
             <div className="relative">
               {!isProviderActive && <InactiveBadge />}
-              <ProviderTile provider={provider} isOwner disableLink={!isProviderActive} />
+              <ProviderRow provider={provider} isOwner disableLink={!isProviderActive} />
             </div>
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" /> Módosítás – jóváhagyásra vár
             </p>
-            <ProviderTile provider={pendingProvider} isOwner disableLink />
+            <ProviderRow provider={pendingProvider} isOwner disableLink />
           </div>
         </div>
       ) : (
-        <div className="space-y-2 max-w-sm">
+        <div className="space-y-2 max-w-[600px]">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Profilkártya előnézet</p>
             {editButton}
           </div>
           <div className="relative">
             {!isProviderActive && <InactiveBadge />}
-            <ProviderTile provider={provider} isOwner disableLink={!isProviderActive} />
+            <ProviderRow provider={provider} isOwner disableLink={!isProviderActive} />
           </div>
         </div>
       )}
