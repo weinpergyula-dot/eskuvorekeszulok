@@ -7,7 +7,7 @@ import { CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
 /**
  * A szolgáltatói szekció címe a főoldalon: a gyorskategória-csempéken
  * kiválasztott kategóriát tükrözi ("Összes szolgáltató", vagy a kategória
- * neve), mögötte zárójelben a találatok számával. A ProvidersContent az
+ * neve, mögötte zárójelben a találatok számával). A ProvidersContent az
  * "eskuvo:category" eseménnyel a mindenkori szűrőt, az "eskuvo:count"
  * eseménnyel a darabszámot jelzi.
  *
@@ -76,7 +76,7 @@ export function ProvidersSectionTitle() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[18px] md:text-[24px] font-bold text-gray-900">
           {label ?? "Összes szolgáltató"}
-          {count !== null && <span className="font-semibold text-gray-500"> ({count})</span>}
+          {label && count !== null && <span className="font-semibold text-gray-500"> ({count})</span>}
         </h2>
         <div className="flex shrink-0 items-center gap-2">
           {/* Mobilon (lg alatt) a kategória-legördülő ezzel nyílik. */}
