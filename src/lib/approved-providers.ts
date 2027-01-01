@@ -19,7 +19,7 @@ export async function getApprovedProviders(): Promise<{
       .or("active.is.null,active.eq.true")
       .order("created_at", { ascending: false });
 
-    const raw = ((data as Provider[]) ?? []).map((p) => ({ ...p, email: "", phone: "", pending_changes: null, rejection_reason: null }));
+    const raw = ((data as Provider[]) ?? []).map((p) => ({ ...p, email: "", phone: "", website: undefined, pending_changes: null, rejection_reason: null }));
     for (const p of raw) {
       for (const c of (p.categories as string[] | undefined) ?? []) {
         categoryCounts[c] = (categoryCounts[c] ?? 0) + 1;

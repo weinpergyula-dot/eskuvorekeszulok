@@ -1,51 +1,14 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Phone, Mail, Globe, MessageCircle, FileText, Send, UserRound, Contact, Banknote } from "lucide-react";
+import { MessageCircle, FileText, Send, UserRound, Contact, Banknote } from "lucide-react";
 import { ReviewSection } from "@/components/providers/review-section";
-import { ChatLink, LoginGateLink, MaskedContact } from "@/components/providers/masked-contact";
+import { ChatLink, LoginGateLink } from "@/components/providers/masked-contact";
 import { quoteHrefFor } from "@/lib/quote-href";
-import { WebsiteLink } from "@/components/providers/website-link";
+import { ContactList, type ContactFields } from "@/components/providers/contact-list";
 import type { Provider } from "@/lib/types";
 
 type Tab = "about" | "message" | "reviews" | "pricing";
-
-function ContactItem({
-  icon,
-  value,
-  href,
-  external = false,
-  fullyHidden = false,
-  website = false,
-}: {
-  icon: React.ReactNode;
-  value: string;
-  href: string;
-  external?: boolean;
-  fullyHidden?: boolean;
-  /** Weboldal: egy sorban, a vége kipontozva; Instagram/Facebook névvel. */
-  website?: boolean;
-}) {
-  return (
-    <div className="flex gap-3 items-center min-w-0">
-      <span className="shrink-0">{icon}</span>
-      <MaskedContact value={value} fullyHidden={fullyHidden}>
-        {website ? (
-          <WebsiteLink value={value} className="min-w-0 truncate text-base text-gray-900 hover:text-[#84AAA6] cursor-pointer" />
-        ) : (
-        <a
-          href={href}
-          target={external ? "_blank" : undefined}
-          rel={external ? "noopener noreferrer" : undefined}
-          className="text-base text-gray-900 hover:text-[#84AAA6] break-all cursor-pointer"
-        >
-          {value}
-        </a>
-        )}
-      </MaskedContact>
-    </div>
-  );
-}
 
 const HASH_TO_TAB: Record<string, Tab> = {
   gallery: "about",
@@ -65,7 +28,7 @@ const subscribeHash = (onChange: () => void) => {
 };
 const hashTabSnapshot = () => HASH_TO_TAB[window.location.hash.replace("#", "")] ?? null;
 
-export function ProviderTabs({ provider }: { provider: Provider }) {
+export function ProviderTabs({ provider, contactFields }: { provider: Provider; contactFields: ContactFields }) {
   // The URL hash (#reviews, #arak…) picks the opening tab; once the user
   // clicks a tab, that choice wins. On the server there is no hash.
   const hashTab = useSyncExternalStore(subscribeHash, hashTabSnapshot, () => null);
@@ -120,34 +83,7 @@ export function ProviderTabs({ provider }: { provider: Provider }) {
       {active === "message" && (
         <section className="max-w-xl space-y-4">
           <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2"><Contact className="h-5 w-5 text-[#84AAA6]" />Elérhetőségek</h2>
-          <div className="space-y-3">
-            {provider.phone && (
-              <ContactItem
-                icon={<Phone className="h-4 w-4 text-[#84AAA6]" />}
-                value={provider.phone}
-                href={`tel:${provider.phone}`}
-                fullyHidden
-              />
-            )}
-            {provider.email && (
-              <ContactItem
-                icon={<Mail className="h-4 w-4 text-[#84AAA6]" />}
-                value={provider.email}
-                href={`mailto:${provider.email}`}
-                fullyHidden
-              />
-            )}
-            {provider.website && (
-              <ContactItem
-                icon={<Globe className="h-4 w-4 text-[#84AAA6]" />}
-                value={provider.website}
-                href={provider.website.startsWith("http") ? provider.website : `https://${provider.website}`}
-                external
-                fullyHidden
-                website
-              />
-            )}
-          </div>
+          <ContactList providerId={provider.id} fields={contactFields} />
           <div className="flex gap-2 pt-2">
             <ChatLink
               href={`/profil?tab=chat&with=${provider.user_id}`}
