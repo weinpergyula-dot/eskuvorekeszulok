@@ -365,16 +365,18 @@ export function ProviderRow({
   return (
     <article
       id={anchorId}
-      className="scroll-mt-24 rounded-[26px] bg-white/85 p-2 ring-1 ring-white shadow-[0_16px_34px_-24px_rgba(20,45,42,0.5)]"
+      data-featured={provider.featured ?? undefined}
+      className="relative scroll-mt-24 overflow-hidden rounded-[22px] bg-white ring-1 ring-[#E7EDEC] shadow-[0_20px_44px_-26px_rgba(20,45,42,0.45)] lg:rounded-[24px]"
     >
-      <div className="relative flex items-center gap-3">
+      <div className="flex min-h-[196px] lg:min-h-[232px]">
+        {/* A kép a kártya széléig kifut, és magától lapoz. */}
         <div
           ref={cardRef}
           {...holdHandlers}
-          className={cn("relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]", !near && "glass-off")}
+          className={cn("relative w-[37%] shrink-0 overflow-hidden bg-[#EEF3F2] lg:w-[42%]", !near && "glass-off")}
         >
           {rowShown.length > 0 ? near && (
-            <div ref={attachStrip} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
+            <div ref={attachStrip} onScroll={onScroll} className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto scrollbar-none">
               {rowShown.map((src, i) => (
                 <button
                   key={src + i}
@@ -383,78 +385,88 @@ export function ProviderRow({
                   aria-label="Képek megtekintése"
                   className="h-full w-full shrink-0 snap-center cursor-zoom-in"
                 >
-                  {nearSlide(i, idx, rowShown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={384} />}
+                  {nearSlide(i, idx, rowShown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={640} />}
                 </button>
               ))}
             </div>
           ) : (
-            <span className="flex h-full items-center justify-center font-heading text-3xl font-bold text-[#84AAA6]/50">
+            <span className="absolute inset-0 flex items-center justify-center font-heading text-5xl font-bold text-[#84AAA6]/50">
               {provider.full_name.charAt(0)}
             </span>
           )}
           {provider.featured && (
-            <span className="glass-strong pointer-events-none absolute left-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full" title={FEATURED_LABEL[provider.featured]}>
+            <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/95 px-2 py-1 text-[11px] font-semibold leading-none text-[#262626] lg:left-3 lg:top-3 lg:px-2.5 lg:py-1.5 lg:text-[12.5px]">
               <Flame className={cn("h-3.5 w-3.5", FEATURED_COLOR[provider.featured])} />
+              {FEATURED_LABEL[provider.featured]}
             </span>
           )}
           {rowShown.length > 1 && (
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent pb-1.5 pt-4">
-              <SlideBars count={rowShown.length} idx={idx} playing={playing} className="gap-0.5 [&>span]:w-3" />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent pb-2.5 pt-6">
+              <SlideBars count={rowShown.length} idx={idx} playing={playing} className="gap-0.5 [&>span]:w-3 lg:gap-1 lg:[&>span]:w-5" />
             </span>
           )}
         </div>
 
-        {/* A szöveg a teljes szélességet kapja; jobbra csak a szív helyét
-            hagyja ki. */}
-        <div className="min-w-0 flex-1 py-1 pr-10">
+        <div className="flex min-w-0 flex-1 flex-col pb-3 pl-4 pr-3.5 pt-4 lg:pb-4 lg:pl-7 lg:pr-5 lg:pt-6">
           {cats.length > 0 && (
-            <p className="truncate text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#5C8480]/80">
+            <p className={cn("truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-[#5C8480] lg:text-[11px] lg:tracking-[0.16em]", !isOwner && "pr-9")}>
               {cats.slice(0, 2).map((c) => CATEGORY_LABELS[c] ?? c).join(" · ")}
             </p>
           )}
-          <h3 className="mt-0.5 font-heading text-[17px] sm:text-[19px] font-bold leading-tight text-[#262626] line-clamp-1">
+          <h3 className={cn("mt-1 font-heading text-[19px] font-bold leading-[1.2] text-[#262626] line-clamp-2 lg:mt-1.5 lg:text-[25px] lg:line-clamp-1", !isOwner && "pr-7 lg:pr-4")}>
             {provider.full_name}
           </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] text-[#6b7280]">
-            {counties.length > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" />{counties[0]}{counties.length > 1 && ` +${counties.length - 1}`}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 font-semibold text-[#262626]">
-              <Star className="h-3.5 w-3.5 fill-[#262626]" />
-              {rating > 0 ? rating.toFixed(1) : "Új"}
-              {reviews > 0 && <span className="font-normal text-[#6b7280]">({reviews})</span>}
-            </span>
-          </div>
+          {intro && (
+            <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#5b6664] line-clamp-2 lg:mt-2 lg:text-[14.5px]">{intro}</p>
+          )}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[#84AAA6]"
+            className="mt-1 inline-flex w-fit cursor-pointer items-center gap-1 py-1 text-[13px] font-semibold text-[#5C8480]"
           >
-            Bemutatkozás
+            {open ? "Kevesebb" : "Bővebben"}
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </button>
+
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E1E9E8] pt-2.5 lg:pt-3.5">
+            <div className="flex min-w-0 items-center gap-2 text-[12.5px] text-[#5f6b69] lg:gap-3 lg:text-[14px]">
+              {counties.length > 0 && (
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{counties[0]}</span>
+                  {counties.length > 1 && <span className="shrink-0">+{counties.length - 1}</span>}
+                </span>
+              )}
+              <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#262626]">
+                <Star className="h-3.5 w-3.5 fill-[#262626]" />
+                {rating > 0 ? rating.toFixed(1) : "Új"}
+                {reviews > 0 && <span className="font-normal text-[#6b7280]">({reviews})</span>}
+              </span>
+            </div>
+            {/* Mobilon csak a nyíl fér el. */}
+            <a
+              href={detailHref}
+              aria-label={`${provider.full_name} – megnézem`}
+              className="tile-cta inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold lg:h-9 lg:w-auto lg:pl-4 lg:pr-3"
+            >
+              <span className="hidden lg:inline">Megnézem</span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
         </div>
 
-        {/* Jobb felül a kedvenc, jobb alul – a sor szélére zárva – a
-            Megnézem gomb. */}
         {!isOwner && (
-          <div className="absolute right-0.5 top-0.5 rounded-full bg-[#F0F6F5]">
+          <div className="absolute right-2.5 top-2.5 rounded-full bg-[#F0F6F5] lg:right-4 lg:top-4">
             <FavoriteButton providerId={provider.id} initialLiked={false} iconOnly />
           </div>
         )}
-        <a href={detailHref} className="tile-cta absolute bottom-0.5 right-0.5 inline-flex h-8 items-center gap-1 rounded-full pl-3.5 pr-2.5 text-[13px] font-semibold">
-          Megnézem
-          <ArrowRight className="h-3.5 w-3.5" />
-        </a>
       </div>
 
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className="-mx-2 overflow-hidden">
-          <div className="px-2 pb-3">
-            <div className={cn("px-2 pt-3 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
+        <div className="overflow-hidden">
+          <div className="px-4 pb-4 lg:px-6 lg:pb-5">
+            <div className={cn("pt-4 transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
               {intro ? (
                 <p className="text-[14.5px] leading-relaxed text-[#404040] whitespace-pre-line">{intro}</p>
               ) : (
