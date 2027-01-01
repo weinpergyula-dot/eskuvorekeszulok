@@ -12,24 +12,18 @@ const at = (x: number, y: number) => ({
   top: `${((y + PAD) / HEIGHT) * 100}%`,
 });
 
-/** A darabszám színe; a sötét, kiválasztott megyén fehér alapon látszik. */
-const countColor = (selected: boolean) => (selected ? "bg-white text-[#2D5854]" : "tile-cta");
-
 /**
- * Magyarország egyszerű térképe a megyékkel és a bennük elérhető
- * szolgáltatók számával; desktopon a megyeszékhelyek, a Duna, a Tisza és a
- * tavak is látszanak. A kiválasztott megye sötétebb. A feliratok HTML-rétegben vannak, így a méretük nem
- * függ a térképétől.
+ * Magyarország egyszerű térképe a megyékkel; desktopon a megyeszékhelyek, a Duna, a Tisza és a
+ * tavak is látszanak. A kiválasztott megye sötétebb.
+ * A feliratok HTML-rétegben vannak, így a méretük nem függ a térképétől.
  */
 export function HungaryMap({
   county,
   onSelectCounty,
-  counts,
 }: {
   /** A kiválasztott megye neve, vagy üres. */
   county: string;
   onSelectCounty: (county: string) => void;
-  counts: Record<string, number>;
 }) {
   return (
     <div className="relative w-full" style={{ aspectRatio: MAP_ASPECT }}>
@@ -41,7 +35,7 @@ export function HungaryMap({
             role="button"
             tabIndex={0}
             aria-pressed={county === c.name}
-            aria-label={`${c.name}: ${counts[c.name] ?? 0} szolgáltató`}
+            aria-label={c.name}
             onClick={() => onSelectCounty(c.name)}
             onKeyDown={(e) => {
               if (e.key !== "Enter" && e.key !== " ") return;
@@ -77,7 +71,7 @@ export function HungaryMap({
         </g>
       </svg>
 
-      {/* Megyenevek (csak desktopon, halványan), megyeszékhelyek, darabszámok */}
+      {/* Megyenevek (csak desktopon, halványan), megyeszékhelyek */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         {MAP_COUNTIES.map(({ name, label }) => label && (
           <span
@@ -97,7 +91,7 @@ export function HungaryMap({
             <span
               className={cn(
                 "absolute left-0 -translate-x-1/2 whitespace-nowrap text-[12px] font-semibold leading-tight text-[#404040]",
-                /* Budapesten a felirat felülre kerül, hogy a buborék elférjen. */
+                /* Budapesten a felirat a pont fölé kerül. */
                 seat.name === "Budapest" ? "bottom-1" : "top-1",
               )}
               style={{ textShadow: "0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff" }}
@@ -107,20 +101,7 @@ export function HungaryMap({
           </div>
         ))}
 
-        {MAP_COUNTIES.map((c) => (counts[c.name] ?? 0) > 0 && (
-          <span
-            key={c.name}
-            className={cn(
-              "absolute hidden h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full px-1 text-[15px] font-bold lg:flex",
-              countColor(county === c.name),
-            )}
-            style={at(...c.bubble)}
-          >
-            {counts[c.name]}
-          </span>
-        ))}
-
-        {/* Mobilon: megyenév és alatta a szolgáltatók száma */}
+        {/* Mobilon csak a megyenevek */}
         {MAP_COUNTIES.map(({ name, compact }) => (
           <div
             key={name}
@@ -128,9 +109,6 @@ export function HungaryMap({
             style={at(compact.x, compact.y)}
           >
             {compact.lines.map((line) => <span key={line}>{line}</span>)}
-            <span className={cn("flex h-[15px] min-w-[15px] items-center justify-center rounded-full px-1 text-[9px] font-bold sm:h-6 sm:min-w-6 sm:text-[13px]", countColor(county === name))}>
-              {counts[name] ?? 0}
-            </span>
           </div>
         ))}
       </div>
