@@ -11,6 +11,7 @@ import { RevealOnScrollDown } from "@/components/providers/reveal-on-scroll-down
 import type { Provider } from "@/lib/types";
 import { ViewTracker } from "@/components/providers/view-tracker";
 import { BackLink } from "@/components/layout/back-link";
+import type { ContactFields } from "@/components/providers/contact-list";
 import { ProviderTabs } from "@/components/providers/provider-tabs";
 import { ProviderUserActions } from "@/components/providers/provider-user-actions";
 import { ShareButton } from "@/components/providers/share-button";
@@ -56,6 +57,10 @@ export default async function ProviderProfilePage({ params }: PageProps) {
   const { id } = await params;
 
   let provider: Provider | null = null;
+  /* Az elérhetőségek nem kerülhetnek az oldalba (a forrásból kiolvashatók
+     lennének): csak azt jelezzük, mi van megadva, az értékeket a ContactList
+     kéri le, bejelentkezve. */
+  let contactFields: ContactFields = { phone: false, email: false, website: false };
   try {
     const admin = createAdminClient();
     const [{ data, error }, { data: reviewRows }] = await Promise.all([
@@ -67,7 +72,12 @@ export default async function ProviderProfilePage({ params }: PageProps) {
     const avgRating = reviewCount > 0
       ? Math.round((reviewRows!.reduce((s, r) => s + r.rating, 0) / reviewCount) * 10) / 10
       : 0;
-    provider = { ...data as Provider, review_count: reviewCount, average_rating: avgRating };
+    contactFields = { phone: !!data.phone, email: !!data.email, website: !!data.website };
+    provider = {
+      ...data as Provider,
+      email: "", phone: "", website: undefined, pending_changes: null, rejection_reason: null,
+      review_count: reviewCount, average_rating: avgRating,
+    };
   } catch {
     notFound();
   }
@@ -113,7 +123,7 @@ export default async function ProviderProfilePage({ params }: PageProps) {
           {/* Felcsúszó lap: bemutatkozás, galéria, árak, chat, értékelések */}
           <div className="sheet-up relative rounded-t-[32px] md:rounded-[32px] bg-white px-4 pt-3 pb-6 sm:px-8 sm:pt-8 md:ring-1 md:ring-black/5 md:shadow-[0_24px_50px_-30px_rgba(20,45,42,0.5)]">
             <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-gray-900/15 md:hidden" aria-hidden />
-            <ProviderTabs provider={provider} />
+            <ProviderTabs provider={provider} contactFields={contactFields} />
           </div>
 
           {/* Desktop: ragadós ajánlatkérő kártya */}
