@@ -1413,20 +1413,20 @@ html.a11y-underline a { text-decoration: underline !important; }
 }
 
 /* ── GOLD meghívó (/meghivo-gold) ────────────────────────────────
-   Mély szilvakék-lila alap, magenta és rozéarany akcentusokkal – a
+   Világos elefántcsont alap, meleg arany akcentusokkal – a
    /meghivo oldalon a GOLD csomaghoz tartozó szín. Minden szabály a
    .prm-root alá van zárva, nem érinti a fő oldalt. A betűk ugyanazok a
    saját hostolású készletek, mint a másik két mintán. */
 .prm-root {
-  --prm-bg: #1E1911;         /* alap háttér */
-  --prm-bg-2: #2A2317;       /* váltakozó szekció-háttér */
-  --prm-card: #332B1C;       /* kártyák */
-  --prm-line: #5B4E37;       /* keretek, vonalak */
-  --prm-text: #F6F2EA;       /* szöveg */
-  --prm-muted: #B1A99A;      /* halvány szöveg */
-  --prm-accent: #B59867;     /* a csomag színe */
-  --prm-rose: #D3C5AD;       /* rozéarany fény */
-  --prm-gold: #F0D5A8;       /* pecsét- és fénycsillanás */
+  --prm-bg: #FDF9EF;         /* alap háttér */
+  --prm-bg-2: #F8EFDB;       /* váltakozó szekció-háttér */
+  --prm-card: #FFFFFF;       /* kártyák */
+  --prm-line: #E6D3A8;       /* keretek, vonalak */
+  --prm-text: #3E3018;       /* szöveg */
+  --prm-muted: #756343;      /* halvány szöveg */
+  --prm-accent: #C9A24B;     /* a csomag színe */
+  --prm-rose: #8F6A1A;       /* mély arany (feliratok, ikonok) */
+  --prm-gold: #E9C877;       /* pecsét- és fénycsillanás */
 
   font-family: 'Jost', ui-sans-serif, system-ui, sans-serif;
   background: var(--prm-bg);
@@ -1460,11 +1460,11 @@ html.a11y-underline a { text-decoration: underline !important; }
 .prm-root .prm-accent { color: var(--prm-rose); }
 .prm-root .prm-alt { background: var(--prm-bg-2); }
 
-/* Hero: lila-magenta fényfoltok az éjszakai alapon */
+/* Hero: arany fényfoltok a világos alapon */
 .prm-root .prm-hero {
   background:
-    radial-gradient(75% 55% at 50% -5%, rgba(181, 152, 103, 0.30), transparent 70%),
-    radial-gradient(55% 45% at 8% 100%, rgba(240, 213, 168, 0.12), transparent 70%),
+    radial-gradient(75% 55% at 50% -5%, rgba(201, 162, 75, 0.30), transparent 70%),
+    radial-gradient(55% 45% at 8% 100%, rgba(233, 200, 119, 0.12), transparent 70%),
     var(--prm-bg);
 }
 
@@ -1472,7 +1472,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   background: var(--prm-card);
   border: 1px solid var(--prm-line);
   border-radius: 1rem;
-  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 18px 40px -26px rgba(120, 85, 20, 0.45);
 }
 .prm-root .prm-icon-ring {
   display: flex;
@@ -1482,7 +1482,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   height: 3rem;
   border-radius: 9999px;
   border: 1px solid var(--prm-line);
-  background: rgba(211, 197, 173, 0.08);
+  background: rgba(201, 162, 75, 0.08);
   color: var(--prm-rose);
 }
 .prm-root .prm-monogram {
@@ -1495,7 +1495,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   border-radius: 9999px;
   font-size: 2rem;
   border: 1px solid var(--prm-line);
-  box-shadow: 0 0 0 6px var(--prm-bg), 0 0 0 7px rgba(211, 197, 173, 0.28);
+  box-shadow: 0 0 0 6px var(--prm-bg), 0 0 0 7px rgba(201, 162, 75, 0.28);
 }
 .prm-root .prm-rule {
   position: relative;
@@ -1514,14 +1514,14 @@ html.a11y-underline a { text-decoration: underline !important; }
   background: var(--prm-rose);
 }
 .prm-root .prm-count-box {
-  background: rgba(211, 197, 173, 0.07);
+  background: rgba(201, 162, 75, 0.07);
   border: 1px solid var(--prm-line);
 }
 .prm-root .prm-input {
   width: 100%;
   border: 1px solid var(--prm-line);
   border-radius: 0.6rem;
-  background: rgba(255, 255, 255, 0.04);
+  background: #FFFDF8;
   padding: 0.65rem 0.9rem;
   font-size: 15px;
   color: var(--prm-text);
@@ -1530,9 +1530,9 @@ html.a11y-underline a { text-decoration: underline !important; }
 }
 .prm-root .prm-input:focus {
   border-color: var(--prm-accent);
-  box-shadow: 0 0 0 3px rgba(181, 152, 103, 0.22);
+  box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.22);
 }
-.prm-root .prm-input::placeholder { color: #817869; }
+.prm-root .prm-input::placeholder { color: #9A8864; }
 
 .prm-root .prm-reveal {
   opacity: 0;
@@ -1578,9 +1578,9 @@ html.a11y-underline a { text-decoration: underline !important; }
   place-items: center;
   padding: 1.5rem;
   background:
-    radial-gradient(70% 50% at 50% 40%, rgba(181, 152, 103, 0.26), transparent 70%),
-    radial-gradient(50% 40% at 15% 90%, rgba(240, 213, 168, 0.12), transparent 70%),
-    #18140D;
+    radial-gradient(70% 50% at 50% 40%, rgba(201, 162, 75, 0.26), transparent 70%),
+    radial-gradient(50% 40% at 15% 90%, rgba(233, 200, 119, 0.12), transparent 70%),
+    #FBF4E3;
   transition: opacity 0.8s ease, visibility 0.8s;
 }
 .prm-env-layer[data-phase="done"] {
@@ -1648,24 +1648,24 @@ html.a11y-underline a { text-decoration: underline !important; }
 }
 .prm-env-back {
   transform: translateZ(0);
-  background: linear-gradient(150deg, #413725 0%, #302819 45%, #50432C 100%);
-  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(211, 197, 173, 0.22);
+  background: linear-gradient(150deg, #D9B661 0%, #BE943A 45%, #DDBB69 100%);
+  box-shadow: 0 40px 70px -32px rgba(120, 85, 20, 0.6), inset 0 0 0 1px rgba(201, 162, 75, 0.22);
 }
 /* A boríték zsebe (elülső lap) – felül V alakú kivágással */
 .prm-env-front {
   transform: translateZ(2px);
-  background: linear-gradient(160deg, #443823 0%, #302718 58%, #463B27 100%);
+  background: linear-gradient(160deg, #F3DD9F 0%, #E3C273 55%, #EFD590 100%);
   clip-path: polygon(0 12%, 50% 62%, 100% 12%, 100% 100%, 0 100%);
-  box-shadow: inset 0 0 0 1px rgba(211, 197, 173, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 75, 0.18);
 }
 /* A lezáró fül – kattintásra felfelé nyílik ki */
 .prm-env-flap {
   height: 62%;
   transform-origin: top center;
   transform: translateZ(3px) rotateX(0deg);
-  background: linear-gradient(180deg, #6A5A3E 0%, #54462D 62%, #3B301D 100%);
+  background: linear-gradient(180deg, #F9EBC2 0%, #EBCF87 60%, #CFA64B 100%);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
-  box-shadow: inset 0 0 0 1px rgba(211, 197, 173, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 75, 0.22);
   transition: transform 1.05s cubic-bezier(0.66, 0, 0.34, 1);
 }
 [data-phase="opening"] .prm-env-flap,
@@ -1687,14 +1687,15 @@ html.a11y-underline a { text-decoration: underline !important; }
   border-radius: 47% 53% 51% 49% / 51% 47% 53% 49%;
   border: none;
   cursor: pointer;
-  color: #4A391B;
+  color: #FFF9E8;
+  text-shadow: 0 1px 2px rgba(74, 48, 4, 0.55);
   font-family: 'Great Vibes', cursive;
   font-size: 1.5rem;
   line-height: 1;
   letter-spacing: 0.02em;
-  background: radial-gradient(circle at 34% 30%, #F6ECDC 0%, #CFB891 32%, #A48651 66%, #735C33 100%);
-  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.8), inset 0 -3px 8px rgba(90, 69, 33, 0.7),
-    inset 0 3px 8px rgba(255, 255, 255, 0.45), 0 0 0 0 rgba(211, 197, 173, 0.55);
+  background: radial-gradient(circle at 34% 30%, #E9C66B 0%, #C4942F 34%, #A1741A 68%, #7A5510 100%);
+  box-shadow: 0 12px 24px -8px rgba(100, 68, 10, 0.7), inset 0 -3px 8px rgba(90, 69, 33, 0.7),
+    inset 0 3px 8px rgba(255, 255, 255, 0.45), 0 0 0 0 rgba(201, 162, 75, 0.55);
   animation: prm-seal-pulse 2.6s ease-in-out infinite;
   transition: transform 0.25s ease;
 }
@@ -1704,13 +1705,13 @@ html.a11y-underline a { text-decoration: underline !important; }
   position: absolute;
   inset: 12%;
   border-radius: inherit;
-  border: 1px solid rgba(74, 57, 27, 0.35);
+  border: 1px solid rgba(255, 244, 212, 0.5);
   pointer-events: none;
 }
 .prm-env-seal:hover { transform: translate(-50%, -50%) translateZ(6px) scale(1.06); }
 @keyframes prm-seal-pulse {
-  0%, 100% { box-shadow: 0 12px 26px -8px rgba(0,0,0,0.8), inset 0 -3px 8px rgba(90, 69, 33,0.7), inset 0 3px 8px rgba(255,255,255,0.45), 0 0 0 0 rgba(211, 197, 173,0.5); }
-  60%      { box-shadow: 0 12px 26px -8px rgba(0,0,0,0.8), inset 0 -3px 8px rgba(90, 69, 33,0.7), inset 0 3px 8px rgba(255,255,255,0.45), 0 0 0 18px rgba(211, 197, 173,0); }
+  0%, 100% { box-shadow: 0 12px 24px -8px rgba(100, 68, 10, 0.7), inset 0 -3px 8px rgba(90, 69, 33,0.7), inset 0 3px 8px rgba(255,255,255,0.45), 0 0 0 0 rgba(201, 162, 75,0.5); }
+  60%      { box-shadow: 0 12px 24px -8px rgba(100, 68, 10, 0.7), inset 0 -3px 8px rgba(90, 69, 33,0.7), inset 0 3px 8px rgba(255,255,255,0.45), 0 0 0 18px rgba(201, 162, 75,0); }
 }
 [data-phase="opening"] .prm-env-seal,
 [data-phase="card"] .prm-env-seal,
@@ -1737,7 +1738,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   text-align: center;
   background: linear-gradient(165deg, #FDFAF6 0%, #F3EDE2 55%, #FBF7EF 100%);
   color: #4A3C24;
-  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 24px 46px -20px rgba(120, 85, 20, 0.55);
   transition: transform 1.1s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.5s ease;
   opacity: 0;
 }
@@ -1759,8 +1760,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   border-radius: 9999px;
   opacity: 0;
   pointer-events: none;
-  mix-blend-mode: screen;
-  background: radial-gradient(circle, rgba(255, 250, 240, 0.95) 0%, rgba(211, 197, 173, 0.6) 26%, rgba(181, 152, 103, 0) 62%);
+  background: radial-gradient(circle, rgba(255, 250, 235, 0.98) 0%, rgba(240, 205, 120, 0.7) 26%, rgba(201, 162, 75, 0) 62%);
 }
 [data-phase="opening"] .prm-env-burst,
 [data-phase="card"] .prm-env-burst,
@@ -1781,18 +1781,17 @@ html.a11y-underline a { text-decoration: underline !important; }
   transform: translate(-50%, -50%) translateZ(4px);
   opacity: 0;
   pointer-events: none;
-  mix-blend-mode: screen;
   background: conic-gradient(
     from 0deg,
-    rgba(255, 250, 240, 0.5) 0deg, transparent 9deg,
-    rgba(255, 250, 240, 0.32) 22deg, transparent 34deg,
-    rgba(255, 250, 240, 0.5) 52deg, transparent 62deg,
-    rgba(255, 250, 240, 0.28) 84deg, transparent 96deg,
-    rgba(255, 250, 240, 0.46) 128deg, transparent 140deg,
-    rgba(255, 250, 240, 0.3) 176deg, transparent 190deg,
-    rgba(255, 250, 240, 0.44) 232deg, transparent 244deg,
-    rgba(255, 250, 240, 0.3) 286deg, transparent 300deg,
-    rgba(255, 250, 240, 0.42) 330deg, transparent 344deg
+    rgba(226, 184, 84, 0.5) 0deg, transparent 9deg,
+    rgba(226, 184, 84, 0.32) 22deg, transparent 34deg,
+    rgba(226, 184, 84, 0.5) 52deg, transparent 62deg,
+    rgba(226, 184, 84, 0.28) 84deg, transparent 96deg,
+    rgba(226, 184, 84, 0.46) 128deg, transparent 140deg,
+    rgba(226, 184, 84, 0.3) 176deg, transparent 190deg,
+    rgba(226, 184, 84, 0.44) 232deg, transparent 244deg,
+    rgba(226, 184, 84, 0.3) 286deg, transparent 300deg,
+    rgba(226, 184, 84, 0.42) 330deg, transparent 344deg
   );
   mask-image: radial-gradient(circle, #000 12%, transparent 62%);
   -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 62%);
@@ -1867,7 +1866,7 @@ html.a11y-underline a { text-decoration: underline !important; }
   content: "";
   position: absolute;
   inset: -40% -60%;
-  background: linear-gradient(112deg, transparent 40%, rgba(255, 251, 245, 0.55) 50%, transparent 60%);
+  background: linear-gradient(112deg, transparent 40%, rgba(255, 253, 246, 0.8) 50%, transparent 60%);
   animation: prm-env-shine 4.5s ease-in-out infinite;
 }
 @keyframes prm-env-shine {
@@ -1882,7 +1881,7 @@ html.a11y-underline a { text-decoration: underline !important; }
 .prm-spark {
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 251, 244, 0.95), rgba(211, 197, 173, 0) 68%);
+  background: radial-gradient(circle, rgba(214, 172, 74, 0.9), rgba(201, 162, 75, 0) 68%);
   animation: prm-spark-float 9s ease-in-out infinite;
   pointer-events: none;
 }
@@ -2042,9 +2041,9 @@ html.a11y-underline a { text-decoration: underline !important; }
   animation: prm-dot-pop 0.55s cubic-bezier(0.34, 1.5, 0.64, 1) 0.25s both;
 }
 @keyframes prm-dot-pop {
-  0%   { transform: scale(0); box-shadow: 0 0 0 0 rgba(181, 152, 103, 0.5); }
-  70%  { transform: scale(1.25); box-shadow: 0 0 0 8px rgba(181, 152, 103, 0); }
-  100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(181, 152, 103, 0.14); }
+  0%   { transform: scale(0); box-shadow: 0 0 0 0 rgba(201, 162, 75, 0.5); }
+  70%  { transform: scale(1.25); box-shadow: 0 0 0 8px rgba(201, 162, 75, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.14); }
 }
 
 /* Esemény – a tengely jobb oldalán */
@@ -2148,8 +2147,8 @@ html.a11y-underline a { text-decoration: underline !important; }
   body:has(.mobile-bottom-bar:not([aria-hidden="true"])) .floating-corner { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 .tile-cta-gold {
-  background: linear-gradient(135deg, #CBA772 0%, #B8925A 55%, #9E7A45 100%);
-  box-shadow: 0 10px 24px -10px rgba(158, 122, 69, 0.65), inset 0 1px 0 rgba(255,255,255,0.3);
+  background: linear-gradient(135deg, #DDB85C 0%, #C0922F 55%, #A1761F 100%);
+  box-shadow: 0 10px 24px -10px rgba(161, 118, 31, 0.6), inset 0 1px 0 rgba(255,255,255,0.3);
   color: #fff;
 }
 .tile-cta-gold:hover { filter: brightness(1.05); }

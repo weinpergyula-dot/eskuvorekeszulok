@@ -50,10 +50,10 @@ function ScratchPanel({
     ctx.scale(dpr, dpr);
 
     const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, "#C8C1B4");
-    grad.addColorStop(0.35, "#908572");
-    grad.addColorStop(0.62, "#BBB1A0");
-    grad.addColorStop(1, "#716756");
+    grad.addColorStop(0, "#F0D48C");
+    grad.addColorStop(0.35, "#C69A3C");
+    grad.addColorStop(0.62, "#EBCB7C");
+    grad.addColorStop(1, "#B08326");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
