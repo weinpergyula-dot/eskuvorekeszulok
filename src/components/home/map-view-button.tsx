@@ -7,6 +7,9 @@ import { SettlementSearch } from "@/components/map/settlement-search";
 import type { Settlement } from "@/lib/settlements";
 import { cn } from "@/lib/utils";
 
+/** A töltésjelzés legalább ennyi ideig látszik, hogy el lehessen olvasni. */
+const MIN_LOADING_MS = 3000;
+
 /** A térképes keresés címe; a listán beállított kategóriaszűrőt (a
     ProvidersContent a címsorban tartja) átviszi. */
 function searchHref({ name, county }: Settlement) {
@@ -19,7 +22,7 @@ function searchHref({ name, county }: Settlement) {
 }
 
 /**
- * A főoldal „Szolgáltatók település alapján” gombja: településkeresőt nyit, a választott
+ * A főoldal „Keress település alapján” gombja: településkeresőt nyit, a választott
  * település megyéjének szolgáltatóihoz visz. Amíg az oldal tölt, a háttér
  * elsötétül, és töltésjelzés látszik.
  */
@@ -43,8 +46,7 @@ export function MapViewButton() {
 
   const select = (s: Settlement) => {
     setLoading(s);
-    /* Rövid várakozás, hogy a töltésjelzés a lapváltás előtt kirajzolódjon. */
-    setTimeout(() => window.location.assign(searchHref(s)), 50);
+    setTimeout(() => window.location.assign(searchHref(s)), MIN_LOADING_MS);
   };
 
   return (
@@ -54,10 +56,10 @@ export function MapViewButton() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="btn-chat flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-base font-bold lg:gap-1.5 lg:px-2 lg:text-[15px]"
+        className="btn-chat flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-base font-bold"
       >
         <MapIcon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-        Szolgáltatók település alapján
+        Keress település alapján
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
       </button>
       {open && (

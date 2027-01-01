@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Search, SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
+import { SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MapViewButton } from "@/components/home/map-view-button";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
-import { CATEGORY_LABELS, COUNTIES } from "@/lib/types";
+import { CATEGORY_LABELS } from "@/lib/types";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -192,26 +192,23 @@ export function ProvidersContent({
   providers: Provider[];
   categoryCounts: Record<string, number>;
   /** A főoldalon a kategóriaválasztás a gyorskategória-csempékről történik,
-      ezért itt sem a desktop pill-sor, sem a mobil legördülő nem jelenik meg –
-      a bevezető szöveg is csak a megyeszűrésről szól. */
+      ezért itt sem a desktop pill-sor, sem a mobil legördülő nem jelenik meg. */
   hideCategoryPills?: boolean;
 }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [category, setCategory] = useState<string>(searchParams.get("category") ?? "");
-  const [county, setCounty] = useState<string>(searchParams.get("county") ?? "");
-  /* A főoldalon mobilon a megyeszűrő alapból rejtett; a szekciócím Szűrő
-     gombja nyitja ("eskuvo:toggle-filter"). Ha a címből már szűrt megyével
-     érkezik a látogató, nyitva indul. */
-  const [filterOpen, setFilterOpen] = useState<boolean>(() => !!searchParams.get("county"));
+  /* A főoldalon mobilon a kategória-legördülő alapból rejtett; a szekciócím
+     Szűrő gombja nyitja ("eskuvo:toggle-filter"). */
+  const [filterOpen, setFilterOpen] = useState(false);
   useEffect(() => {
     const h = () => setFilterOpen((v) => !v);
     window.addEventListener("eskuvo:toggle-filter", h);
     return () => window.removeEventListener("eskuvo:toggle-filter", h);
   }, []);
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("eskuvo:filter-state", { detail: { open: filterOpen, active: !!county } }));
-  }, [filterOpen, county]);
+    window.dispatchEvent(new CustomEvent("eskuvo:filter-state", { detail: { open: filterOpen } }));
+  }, [filterOpen]);
   const [sortBy, setSortBy] = useState<SortOption>("default");
   /* A listanézet az alapértelmezett (desktopon két hasábban, mobilon egyben). */
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
@@ -222,7 +219,6 @@ export function ProvidersContent({
     return Number.isInteger(fromUrl) && fromUrl > 0 ? fromUrl : Math.floor(Math.random() * 1e9) + 1;
   });
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [countyQuery, setCountyQuery] = useState("");
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
   /* Lapváltáskor a lista tetejére ugrunk, hogy az új oldal az elejétől
@@ -275,7 +271,7 @@ export function ProvidersContent({
   }, []);
 
   // Reset to first page when the result set or page size changes.
-  const filterKey = JSON.stringify([category, county, sortBy, pageSize, query]);
+  const filterKey = JSON.stringify([category, sortBy, pageSize, query]);
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
@@ -289,9 +285,8 @@ export function ProvidersContent({
   const listQuery = useMemo(() => {
     const qs = new URLSearchParams();
     if (category) qs.set("category", category);
-    if (county) qs.set("county", county);
     return qs.toString();
-  }, [category, county]);
+  }, [category]);
 
   /* A kártyák Vissza-címe a magot is viszi – de csak akkor, ha tényleg a
      véletlen sorrend van érvényben. A címsorba nem írjuk bele: ott a
@@ -319,42 +314,16 @@ export function ProvidersContent({
     [categoryCounts],
   );
 
-  const geoCounties = useMemo(() => (COUNTIES as readonly string[]).filter((c) => c !== "Országosan"), []);
-
-  // Providers matching the category filter (used for county counts + county filtering).
+  // Providers matching the category filter.
   const byCategory = useMemo(
     () => (category ? providers.filter((p) => (p.categories ?? []).includes(category as ServiceCategory)) : providers),
     [providers, category],
   );
 
-  // County counts within the current category selection (Országosan counts everywhere).
-  // A saját digitális meghívónk minden megyében elérhető, ezért a Meghívók
-  // között minden megye darabszáma eggyel több.
-  const countyCounts = useMemo(() => {
-    const m: Record<string, number> = {};
-    if (category === HOUSE_CATEGORY) for (const c of geoCounties) m[c] = HOUSE_OFFER_COUNT;
-    for (const p of byCategory) {
-      const cos = (p.counties ?? []) as string[];
-      if (cos.includes("Országosan")) {
-        for (const c of geoCounties) m[c] = (m[c] ?? 0) + 1;
-      } else {
-        for (const c of cos) if (geoCounties.includes(c)) m[c] = (m[c] ?? 0) + 1;
-      }
-    }
-    return m;
-  }, [byCategory, geoCounties, category]);
-
-  const countyList = countyQuery.trim()
-    ? geoCounties.filter((c) => c.toLowerCase().includes(countyQuery.trim().toLowerCase()))
-    : geoCounties;
-
   const filtered = useMemo(() => {
-    const byCounty = county
-      ? byCategory.filter((p) => (p.counties ?? []).includes(county) || (p.counties ?? []).includes("Országosan"))
-      : byCategory;
     const words = normalizeSearch(query).split(/\s+/).filter(Boolean);
-    if (!words.length) return byCounty;
-    return byCounty.filter((p) => {
+    if (!words.length) return byCategory;
+    return byCategory.filter((p) => {
       const haystack = normalizeSearch([
         p.full_name,
         ...(p.categories ?? []).map((c) => CATEGORY_LABELS[c as ServiceCategory] ?? c),
@@ -363,7 +332,7 @@ export function ProvidersContent({
       ].join(" "));
       return words.every((w) => haystack.includes(w));
     });
-  }, [byCategory, county, query]);
+  }, [byCategory, query]);
 
   const featured = useMemo(() => filtered.filter((p) => p.featured).sort((a, b) => tier(b.featured) - tier(a.featured)), [filtered]);
   const normal = useMemo(() => filtered.filter((p) => !p.featured), [filtered]);
@@ -376,8 +345,6 @@ export function ProvidersContent({
         : (b.view_count ?? 0) - (a.view_count ?? 0),
       );
 
-  const countyOptions = geoCounties.map((c) => ({ value: c, label: `${c} (${countyCounts[c] ?? 0})` }));
-
   /* A Meghívók között a saját digitális meghívónk is ott van: a lista élére
      kerül egy kiemelt sávként, és a darabszám is számol vele. */
   const showHouseOffer = category === HOUSE_CATEGORY && !query;
@@ -387,7 +354,7 @@ export function ProvidersContent({
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("eskuvo:count", { detail: resultCount }));
   }, [resultCount]);
-  const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 gap-5";
+  const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5";
 
   // Pagination counts featured + normal together; featured stay at the front.
   const combined = [...featured, ...sortedNormal];
@@ -449,138 +416,97 @@ export function ProvidersContent({
 
   return (
     <div>
-      {/* A főoldalon nincs bevezető szöveg: a megyeszűrő magáért beszél. */}
+      {/* A főoldalon nincs bevezető szöveg. */}
       {!hideCategoryPills && (
-        <p className="text-base text-gray-700 mb-5">Válassz kategóriát és szűrj megyék szerint</p>
+        <p className="text-base text-gray-700 mb-5">Válassz kategóriát</p>
       )}
-      <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
-      {/* Desktop county sidebar (left, full height) */}
-      <aside className="hidden lg:block lg:w-64 shrink-0">
-        {hideCategoryPills && <div className="mb-4"><MapViewButton /></div>}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 sticky top-24">
-          <h2 className="font-semibold text-gray-900 mb-3">Szűrés megye szerint</h2>
-          <div className="relative mb-3">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
-            <input
-              type="text"
-              value={countyQuery}
-              onChange={(e) => setCountyQuery(e.target.value)}
-              placeholder="Megye keresése..."
-              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-base text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#84AAA6] focus:border-transparent"
-            />
-          </div>
-          <div className="space-y-0.5">
-            <button
-              onClick={() => setCounty("")}
-              className={cn("w-full flex items-center justify-between text-left px-3 py-1.5 rounded-lg text-base transition-colors", !county ? "bg-[#84AAA6] text-white font-medium" : "text-gray-900 hover:bg-[#84AAA6]/10 hover:text-[#84AAA6]")}
-            >
-              Összes megye
+      {/* Desktop category filter — all categories visible & selectable (pills). */}
+      {!hideCategoryPills && (
+        <div className="hidden lg:flex flex-wrap gap-2 mb-5">
+          <button onClick={() => setCategory("")} className={pillCls(!category)}>Összes kategória</button>
+          {categoryOptions.map((opt) => (
+            <button key={opt.value} onClick={() => setCategory(category === opt.value ? "" : opt.value)} className={pillCls(category === opt.value)}>
+              {opt.label}
             </button>
-            {countyList.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCounty(county === c ? "" : c)}
-                className={cn("w-full flex items-center justify-between text-left px-3 py-1.5 rounded-lg text-base transition-colors", county === c ? "bg-[#84AAA6] text-white font-medium" : "text-gray-900 hover:bg-[#84AAA6]/10 hover:text-[#84AAA6]")}
-              >
-                <span className="truncate">{c}</span>
-                <span className={cn("text-sm shrink-0 ml-2", county === c ? "text-white/80" : "text-gray-400")}>({countyCounts[c] ?? 0})</span>
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
-      </aside>
+      )}
 
-      {/* Main column */}
-      <div className="flex-1 min-w-0">
-        {/* Desktop category filter — all categories visible & selectable (pills). */}
-        {!hideCategoryPills && (
-          <div className="hidden lg:flex flex-wrap gap-2 mb-5">
-            <button onClick={() => setCategory("")} className={pillCls(!category)}>Összes kategória</button>
-            {categoryOptions.map((opt) => (
-              <button key={opt.value} onClick={() => setCategory(category === opt.value ? "" : opt.value)} className={pillCls(category === opt.value)}>
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        )}
+      {/* Desktop: településkereső a lista címe fölött */}
+      {hideCategoryPills && <div className="mb-5 hidden w-80 lg:block"><MapViewButton /></div>}
 
-        {/* ── Controls ── */}
-        <div ref={listTopRef} className="mb-6 scroll-mt-24">
-          {/* Desktop: count left, page size + view + sort right */}
-          <div className="hidden lg:flex items-center justify-between gap-3">
-            {/* A főoldalon itt áll a szekció címe (Összes szolgáltató, ill. a
-                kategória neve) a darabszámmal; mobilon a ProvidersSectionTitle
-                mutatja a lista fölött. */}
-            {hideCategoryPills ? (
-              <h2 className="text-[24px] font-bold text-gray-900">
-                {CATEGORY_LABELS[category as ServiceCategory] ?? "Összes szolgáltató"}
-                <span className="font-semibold text-gray-500"> ({resultCount})</span>
-              </h2>
-            ) : (
-              <p className="text-lg text-gray-900">{resultCount} szolgáltató</p>
-            )}
-            <div className="flex items-stretch gap-2">
-              <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
-              <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-              <SortDropdown sortBy={sortBy} setSortBy={setSortBy} />
-            </div>
-          </div>
-
-          {/* Mobile: category + county (full), then view + sort + page size
-              filling one row. A főoldalon a kategória-legördülő csak a Szűrő
-              gombra nyílik ki, a megyeszűrő mindig látszik. */}
-          <div className="lg:hidden space-y-2">
-            {hideCategoryPills && <MapViewButton />}
-            {/* A főoldalon a kategória-legördülő (darabszámokkal) is a Szűrő
-                gombra jelenik meg, a megyeszűrő fölött; a választás a
-                gyorskategória-csempékkel és a szekciócímmel szinkronban marad
-                (eskuvo:category esemény). */}
-            {(!hideCategoryPills || filterOpen) && (
-              <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
-            )}
-            {/* A megyeszűrő mindig látszik; a Szűrő gomb a kategória-
-                legördülőt nyitja. */}
-            <FilterSelect value={county} onChange={setCounty} options={countyOptions} placeholder="Összes megye" fullWidthMobile />
-            <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2">
-              <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-              <SortDropdown sortBy={sortBy} setSortBy={setSortBy} fill />
-              <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
-            </div>
+      {/* ── Controls ── */}
+      <div ref={listTopRef} className="mb-6 scroll-mt-24">
+        {/* Desktop: count left, page size + view + sort right */}
+        <div className="hidden lg:flex items-center justify-between gap-3">
+          {/* A főoldalon itt áll a szekció címe (Összes szolgáltató, ill. a
+              kategória neve) a darabszámmal; mobilon a ProvidersSectionTitle
+              mutatja a lista fölött. */}
+          {hideCategoryPills ? (
+            <h2 className="text-[24px] font-bold text-gray-900">
+              {CATEGORY_LABELS[category as ServiceCategory] ?? "Összes szolgáltató"}
+              <span className="font-semibold text-gray-500"> ({resultCount})</span>
+            </h2>
+          ) : (
+            <p className="text-lg text-gray-900">{resultCount} szolgáltató</p>
+          )}
+          <div className="flex items-stretch gap-2">
+            <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
+            <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+            <SortDropdown sortBy={sortBy} setSortBy={setSortBy} />
           </div>
         </div>
 
-        {resultCount === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <SearchX className="h-12 w-12 text-[#84AAA6] mb-4" strokeWidth={1.5} />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Nincs találat</h3>
-            <p className="text-gray-900 text-lg">
-              {query ? <>A(z) „{query}” keresésre nincs szolgáltató a kiválasztott szűrőkkel.</> : "A kiválasztott szűrőkre egyelőre nincs szolgáltató."}
-            </p>
+        {/* Mobile: category (full), then view + sort + page size filling one
+            row. A főoldalon a kategória-legördülő csak a Szűrő gombra nyílik
+            ki. */}
+        <div className="lg:hidden space-y-2">
+          {hideCategoryPills && <MapViewButton />}
+          {/* A főoldalon a kategória-legördülő (darabszámokkal) is a Szűrő
+              gombra jelenik meg; a választás a
+              gyorskategória-csempékkel és a szekciócímmel szinkronban marad
+              (eskuvo:category esemény). */}
+          {(!hideCategoryPills || filterOpen) && (
+            <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Összes kategória" fullWidthMobile />
+          )}
+          <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2">
+            <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+            <SortDropdown sortBy={sortBy} setSortBy={setSortBy} fill />
+            <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
           </div>
-        ) : (
-          <>
-            {/* Mobile: result count above the list – a főoldalon nem kell, ott
-                a darabszám a szekció címében van. */}
-            {!hideCategoryPills && <p className="lg:hidden text-lg text-gray-900 mb-4">{resultCount} szolgáltató</p>}
-            {/* Egyetlen lista, címsorok nélkül: elöl a saját meghívó-ajánlatunk,
-                utána a kiemelt szolgáltatók (a kártyájukon a „Kiemelt
-                szolgáltató" címkével), majd a többiek. */}
-            <div className={gridCls}>
-              {houseOfferHere && <MeghivoPromoCard listView={viewMode === "list"} />}
-              {pageItems.map((p) => (
-                viewMode === "list" ? (
-                  <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
-                ) : (
-                  <ProviderTile key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
-                )
-              ))}
-            </div>
+        </div>
+      </div>
 
-            {renderPager("justify-center mt-8")}
-          </>
-        )}
-      </div>
-      </div>
+      {resultCount === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <SearchX className="h-12 w-12 text-[#84AAA6] mb-4" strokeWidth={1.5} />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Nincs találat</h3>
+          <p className="text-gray-900 text-lg">
+            {query ? <>A(z) „{query}” keresésre nincs szolgáltató a kiválasztott szűrőkkel.</> : "A kiválasztott szűrőkre egyelőre nincs szolgáltató."}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile: result count above the list – a főoldalon nem kell, ott
+              a darabszám a szekció címében van. */}
+          {!hideCategoryPills && <p className="lg:hidden text-lg text-gray-900 mb-4">{resultCount} szolgáltató</p>}
+          {/* Egyetlen lista, címsorok nélkül: elöl a saját meghívó-ajánlatunk,
+              utána a kiemelt szolgáltatók (a kártyájukon a „Kiemelt
+              szolgáltató" címkével), majd a többiek. */}
+          <div className={gridCls}>
+            {houseOfferHere && <MeghivoPromoCard listView={viewMode === "list"} />}
+            {pageItems.map((p) => (
+              viewMode === "list" ? (
+                <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
+              ) : (
+                <ProviderTile key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
+              )
+            ))}
+          </div>
+
+          {renderPager("justify-center mt-8")}
+        </>
+      )}
     </div>
   );
 }
