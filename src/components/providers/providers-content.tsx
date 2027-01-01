@@ -5,6 +5,7 @@ import { SearchX, ChevronDown, LayoutGrid, List, X, type LucideIcon } from "luci
 import { usePathname, useSearchParams } from "next/navigation";
 import { addPagingParams, ListEnd, pagedItems, useListPaging } from "@/components/providers/list-paging";
 import { ProviderRow, ProviderTile } from "./provider-tile";
+import { featuredTier } from "@/lib/featured-tier";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
 import { CATEGORY_LABELS } from "@/lib/types";
@@ -14,7 +15,6 @@ import { cn } from "@/lib/utils";
 
 type SortOption = "default" | "rating" | "reviews" | "views";
 
-const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 
 // ── Kiválasztott szűrő sávja ────────────────────────────────────────────────
 export function SelectionChip({
@@ -326,7 +326,7 @@ export function ProvidersContent({
     });
   }, [byCategory, query]);
 
-  const featured = useMemo(() => filtered.filter((p) => p.featured).sort((a, b) => tier(b.featured) - tier(a.featured)), [filtered]);
+  const featured = useMemo(() => filtered.filter((p) => p.featured).sort((a, b) => featuredTier(b.featured) - featuredTier(a.featured)), [filtered]);
   const normal = useMemo(() => filtered.filter((p) => !p.featured), [filtered]);
   const shuffledNormal = useMemo(() => seededShuffle(normal, orderSeed), [normal, orderSeed]);
   const sortedNormal = sortBy === "default"
