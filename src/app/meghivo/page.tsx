@@ -79,10 +79,11 @@ const PACKAGES: Package[] = [
     price: "39 900 Ft",
     oldPrice: "49 900 Ft",
     priceNote: "Az ár a választott extráktól függ",
-    from: "#BBA57F",
-    accent: "#997E4E",
-    to: "#614E2D",
-    ink: "#7E6842",
+    from: "#FDF6E3",
+    accent: "#F0DBA2",
+    to: "#D8B257",
+    ink: "#8F6A1A",
+    light: true,
     sampleHref: "/meghivo-gold",
     features: [
       "Minden a SILVER csomagból",
@@ -99,8 +100,8 @@ const PACKAGES: Package[] = [
   },
 ];
 
-const GOLD = "#C9A46A";
-const DARK_BG = "radial-gradient(120% 90% at 70% 30%, #3A2F20 0%, #1E1912 55%, #120F0B 100%)";
+const GOLD = "#8F6A1A";
+const GOLD_BG = "radial-gradient(120% 90% at 70% 30%, #FFFDF7 0%, #F9EED2 52%, #EBD08C 100%)";
 
 export default function MeghivoPage() {
   const [basic, silver, gold] = PACKAGES;
@@ -110,14 +111,14 @@ export default function MeghivoPage() {
       {/* Látogatás rögzítése (napi/heti egyedi IP statisztika az adminban) */}
       <VisitTracker path="/meghivo" />
 
-      {/* ── Nyitókép: sötét–arany, a meghívó-ajánlat kártyájának stílusában ── */}
-      <section className="relative -mt-6 overflow-hidden text-white" style={{ background: DARK_BG }}>
-        <span aria-hidden className="pointer-events-none absolute right-[8%] top-[18%] h-80 w-80 rounded-full bg-[#C9A46A]/25 blur-3xl transform-gpu" />
-        <span aria-hidden className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#C9A46A]/10 blur-3xl transform-gpu" />
+      {/* ── Nyitókép: világos–arany, a meghívó-ajánlat kártyájának stílusában ── */}
+      <section className="relative -mt-6 overflow-hidden text-[#3E3018]" style={{ background: GOLD_BG }}>
+        <span aria-hidden className="pointer-events-none absolute right-[8%] top-[18%] h-80 w-80 rounded-full bg-[#E2BE64]/35 blur-3xl transform-gpu" />
+        <span aria-hidden className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-white/50 blur-3xl transform-gpu" />
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:px-8">
           <div>
-            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[14px] font-semibold text-white/90 ring-1 ring-white/20 hover:bg-white/15">
+            <Link href="/" className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3.5 py-1.5 text-[14px] font-semibold text-[#6B4E12] ring-1 ring-[#C9A24B]/40 hover:bg-white">
               <ArrowLeft className="h-4 w-4" /> Vissza
             </Link>
             <p className="mt-6 flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.18em]" style={{ color: GOLD }}>
@@ -126,7 +127,7 @@ export default function MeghivoPage() {
             <h1 className="mt-2 font-heading text-[36px] font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
               Digitális esküvői meghívó
             </h1>
-            <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-white/75 sm:text-lg">
+            <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-[#5F4D2C] sm:text-lg">
               Felejtsd el a papírt! Mobilra szabott, interaktív meghívó, amit egyetlen linkkel
               elküldhetsz minden vendégednek.
             </p>
@@ -134,7 +135,7 @@ export default function MeghivoPage() {
 
           {/* A három csomag mintája legyezőszerűen */}
           <div aria-hidden className="relative flex h-[300px] items-center justify-center sm:h-[400px]">
-            <span className="pointer-events-none absolute inset-x-10 bottom-6 top-10 rounded-full bg-[#C9A46A]/20 blur-3xl transform-gpu" />
+            <span className="pointer-events-none absolute inset-x-10 bottom-6 top-10 rounded-full bg-[#D9B45C]/35 blur-3xl transform-gpu" />
             <MiniPhone src="/meghivo/slide-basic.webp" label="Basic" maxH="max-h-[260px] sm:max-h-[340px]" className="z-0 -mr-10 translate-y-4 -rotate-[10deg]" />
             <MiniPhone src="/meghivo/slide-gold.webp" label="Gold" maxH="max-h-[260px] sm:max-h-[340px]" className="z-10 -translate-y-1 scale-110" />
             <MiniPhone src="/meghivo/slide-silver.webp" label="Silver" maxH="max-h-[260px] sm:max-h-[340px]" className="z-0 -ml-10 translate-y-4 rotate-[10deg]" />
@@ -147,7 +148,7 @@ export default function MeghivoPage() {
       {/* ── Csomagok kollázsban ──────────────────────────── */}
       <section id="csomagok" className="scroll-mt-20 bg-white">
         <div className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-6 lg:px-8">
-          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.2em] text-[#B8925A]">Csomagok</p>
+          <p className="text-center text-[12px] font-semibold uppercase tracking-[0.2em] text-[#A1761F]">Csomagok</p>
           <h2 className="mt-1 text-center text-2xl font-bold text-gray-900 md:text-3xl">
             Válassz csomagot!
           </h2>

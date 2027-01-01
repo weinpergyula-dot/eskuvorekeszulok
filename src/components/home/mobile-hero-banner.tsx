@@ -83,7 +83,7 @@ export const SLIDES: MobileSlide[] = [
     key: "meghivo",
     alt: "Gold digitális esküvői meghívó: arany boríték viaszpecséttel",
     focus: "50% 50%",
-    tone: "dark",
+    tone: "light",
     place: "bottom",
     eyebrow: "Saját szolgáltatás · Gold",
     lead: "DIGITÁLIS",
@@ -91,8 +91,8 @@ export const SLIDES: MobileSlide[] = [
     blurb: "Egy linken elküldhető, mobilra szabott meghívó visszaszámlálóval és online visszajelzéssel – már 14\u00a0900\u00a0Ft-tól.",
     cta: "Megnézem",
     href: "/meghivo",
-    color: "#E6D2A9",
-    colorHover: "#B8925A",
+    color: "#A1761F",
+    colorHover: "#B5862A",
     overlay: "envelope",
   },
   {
@@ -989,7 +989,7 @@ export function EnvelopeScene({
   envW?: string;
   /** Zárva ennyivel csúszik jobbra (alapból 50vw – a desktop kártyán px). */
   envShift?: string;
-  /** Alsó sötétítés a dia szövege alá (desktopon nem kell). */
+  /** Alsó világosítás a dia szövege alá (desktopon nem kell). */
   shade?: boolean;
 }) {
   const [phase, setPhase] = useState<EnvPhase>("closed");
@@ -1017,7 +1017,7 @@ export function EnvelopeScene({
       className="mhb-env absolute inset-0 overflow-hidden"
       style={{
         background:
-          "radial-gradient(70% 50% at 50% 40%, rgba(181, 152, 103, 0.26), transparent 70%), radial-gradient(50% 40% at 15% 90%, rgba(240, 213, 168, 0.12), transparent 70%), #18140D",
+          "radial-gradient(70% 50% at 50% 40%, rgba(226, 190, 100, 0.42), transparent 70%), radial-gradient(50% 40% at 15% 90%, rgba(233, 200, 119, 0.30), transparent 70%), #FBF4E3",
       }}
     >
       {SPARKS.map((sp) => (
@@ -1064,8 +1064,8 @@ export function EnvelopeScene({
         </div>
       </div>
 
-      {/* Alsó sötétítés a szöveg alá */}
-      {shade && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "linear-gradient(180deg, rgba(24, 20, 13,0) 0%, rgba(24, 20, 13,0.85) 60%, rgba(24, 20, 13,0.95) 100%)" }} />}
+      {/* Alsó világosítás a szöveg alá */}
+      {shade && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "linear-gradient(180deg, rgba(253,249,239,0) 0%, rgba(253,249,239,0.9) 55%, rgba(253,249,239,0.98) 100%)" }} />}
     </div>
   );
 }
