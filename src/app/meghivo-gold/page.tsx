@@ -119,7 +119,7 @@ const VENUES = [
 ];
 
 const INFOS = [
-  { icon: Shirt, title: "Dress code", text: "Black tie optional, mályva és mélylila árnyalatokkal. A hölgyeket kérjük, a fehéret hagyják a menyasszonynak." },
+  { icon: Shirt, title: "Dress code", text: "Black tie optional, arany és elefántcsont árnyalatokkal. A hölgyeket kérjük, a fehéret hagyják a menyasszonynak." },
   { icon: Bus, title: "Utazás", text: "Busz indul Budapestről 13:00-kor, és éjjel kettőtől óránként hoz vissza mindenkit a szállásra." },
   { icon: Images, title: "Élő galéria", text: "A nap fotói még az esküvő estéjén felkerülnek ide – frissítsd az oldalt, és nézd élőben, hogy telik a nap." },
   { icon: PenLine, title: "Vendégkönyv", text: "Nem tudsz eljönni? Írj pár sort a vendégkönyvbe – minden üzenetet kinyomtatunk az albumunkba." },
@@ -171,7 +171,7 @@ export default function MeghivoGoldPage() {
 
           <a
             href="#visszajelzes"
-            className="mt-12 inline-flex items-center gap-2 rounded-full border border-[var(--prm-line)] bg-[rgba(211, 197, 173,0.08)] px-7 py-3 text-sm tracking-wide text-[var(--prm-rose)] transition-colors hover:bg-[rgba(211, 197, 173,0.18)]"
+            className="mt-12 inline-flex items-center gap-2 rounded-full border border-[var(--prm-line)] bg-[rgba(201,162,75,0.08)] px-7 py-3 text-sm tracking-wide text-[var(--prm-rose)] transition-colors hover:bg-[rgba(201,162,75,0.18)]"
           >
             Visszajelzek
           </a>
@@ -287,7 +287,7 @@ export default function MeghivoGoldPage() {
                         href={maps}
                         target="_blank"
                         rel="noopener"
-                        className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--prm-line)] px-4 py-2 text-xs tracking-wide text-[var(--prm-rose)] transition-colors hover:bg-[rgba(211, 197, 173,0.12)]"
+                        className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--prm-line)] px-4 py-2 text-xs tracking-wide text-[var(--prm-rose)] transition-colors hover:bg-[rgba(201,162,75,0.12)]"
                       >
                         <MapPin className="h-3.5 w-3.5" />
                         Megnyitom a térképen

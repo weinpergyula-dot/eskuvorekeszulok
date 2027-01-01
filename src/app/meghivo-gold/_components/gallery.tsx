@@ -53,7 +53,7 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
-            <span className="absolute inset-0 bg-[#1E1911]/25 transition-opacity duration-300 group-hover:opacity-0" />
+            <span className="absolute inset-0 bg-[#C9A24B]/10 transition-opacity duration-300 group-hover:opacity-0" />
           </button>
         ))}
       </div>
@@ -68,7 +68,7 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
           <button
             type="button"
             onClick={close}
-            className="absolute right-4 top-4 rounded-full border border-[var(--prm-line)] p-2 text-[var(--prm-rose)]"
+            className="absolute right-4 top-4 rounded-full border border-white/40 p-2 text-white"
             aria-label="Bezárás"
           >
             <X className="h-5 w-5" />
@@ -79,7 +79,7 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
               e.stopPropagation();
               step(-1);
             }}
-            className="absolute left-3 rounded-full border border-[var(--prm-line)] p-2 text-[var(--prm-rose)] sm:left-8"
+            className="absolute left-3 rounded-full border border-white/40 p-2 text-white sm:left-8"
             aria-label="Előző kép"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -97,7 +97,7 @@ export function Gallery({ items }: { items: GalleryItem[] }) {
               e.stopPropagation();
               step(1);
             }}
-            className="absolute right-3 rounded-full border border-[var(--prm-line)] p-2 text-[var(--prm-rose)] sm:right-8"
+            className="absolute right-3 rounded-full border border-white/40 p-2 text-white sm:right-8"
             aria-label="Következő kép"
           >
             <ChevronRight className="h-5 w-5" />

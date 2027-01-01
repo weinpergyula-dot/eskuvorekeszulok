@@ -37,7 +37,7 @@ const CARD = {
   lg: { w: 300, h: 584 },
 };
 
-const GOLDS = new Set(["#B8925A", "#9E7A45"]);
+const GOLDS = new Set(["#B8925A", "#9E7A45", "#B5862A"]);
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 const DESKTOP_QUERY = "(min-width: 768px)";
