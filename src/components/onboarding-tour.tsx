@@ -20,7 +20,7 @@ const VISITOR_STEPS: TourStep[] = [
     // mobile: LayoutGrid icon in navbar also carries this attr, picked by visible-element scan
     side: "bottom",
     title: "Szolgáltatók",
-    description: "Böngészd az esküvői szolgáltatókat egy helyen – szűrj kategória és megye szerint, és nézd meg az értékeléseket.",
+    description: "Böngészd az esküvői szolgáltatókat egy helyen – szűrj kategória és település szerint, és nézd meg az értékeléseket.",
   },
   {
     selector: '[data-tour="sidebar-quotes"]',

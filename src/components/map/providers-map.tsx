@@ -185,7 +185,7 @@ export function ProvidersMap({
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Desktopon a térkép üres bal felső sarkában, mobilon fölötte */}
           <a
-            href={`/${query ? `?${query}` : ""}#szolgaltatok`}
+            href={`/${category ? `?${new URLSearchParams({ category })}` : ""}#szolgaltatok`}
             className="btn-chat z-10 mb-3 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold lg:absolute lg:left-8 lg:top-2 lg:mb-0"
           >
             <LayoutGrid className="h-4 w-4" /> Listás nézet
