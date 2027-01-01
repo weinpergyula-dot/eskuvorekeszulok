@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
+import { SearchX, ChevronDown, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MapViewButton } from "@/components/home/map-view-button";
 import { ProviderRow, ProviderTile } from "./provider-tile";
@@ -162,37 +162,6 @@ function SortDropdown({ sortBy, setSortBy, fill = false }: { sortBy: SortOption;
   );
 }
 
-function PageSizeSelect({ pageSize, setPageSize }: { pageSize: number; setPageSize: (n: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, []);
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="flex h-full items-center gap-2 px-3 py-1.5 text-base text-gray-700 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap">
-        {pageSize} / oldal
-        <ChevronDown className="h-4 w-4 text-gray-400 shrink-0" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-30">
-          {[10, 50, 100].map((n) => (
-            <button
-              key={n}
-              onClick={() => { setPageSize(n); setOpen(false); }}
-              className={`w-full text-left px-4 py-2.5 text-base transition-colors ${pageSize === n ? "text-[#84AAA6] bg-[#84AAA6]/10 font-medium" : "text-gray-900 hover:bg-[#84AAA6]/10 hover:text-[#84AAA6]"}`}
-            >
-              {n} / oldal
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ViewToggle({ viewMode, setViewMode }: { viewMode: "grid" | "list"; setViewMode: (v: "grid" | "list") => void }) {
   // items-stretch on the parent makes these buttons match the sort button's height.
   return (
@@ -228,6 +197,9 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
   }
   return out;
 }
+
+/** Ennyi szolgáltató látszik elsőre, és ennyit hoz be a Továbbiak gomb. */
+const PAGE = 10;
 
 // ── Providers list ──────────────────────────────────────────────────────────
 /** Kisbetűs, ékezet nélküli alak a kereséshez („Fotós” → „fotos”). */
@@ -270,32 +242,12 @@ export function ProvidersContent({
     return Number.isInteger(fromUrl) && fromUrl > 0 ? fromUrl : Math.floor(Math.random() * 1e9) + 1;
   });
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [pageSize, setPageSize] = useState(10);
-  const [currentPage, setCurrentPage] = useState(1);
-  /* Lapváltáskor a lista tetejére ugrunk, hogy az új oldal az elejétől
-     látszódjon (a lapozó a lista alján van). A görgetés csak az új oldal
-     kirajzolása után indul: ha a kártyák cseréje előtt kezdődne, a lap
-     magasságának változása az iOS Safarin félbeszakítaná. */
-  const listTopRef = useRef<HTMLDivElement>(null);
-  const scrollToListTop = useRef(false);
-  const goToPage = (n: number) => {
-    scrollToListTop.current = true;
-    setCurrentPage(n);
-  };
-  useEffect(() => {
-    if (!scrollToListTop.current) return;
-    scrollToListTop.current = false;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const frame = requestAnimationFrame(() => {
-      const el = listTopRef.current;
-      if (!el) return;
-      /* A scroll-mt-24 helyett itt számolunk: a scrollIntoView a Safarin a
-         ragadós fejléc alá is bebújhat. */
-      const top = el.getBoundingClientRect().top + window.scrollY - 96;
-      window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [currentPage]);
+  /* A kibontott lista hossza a profil-linkekkel utazik, hogy a Vissza gomb
+     ugyanahhoz a kártyához hozhasson. */
+  const [visible, setVisible] = useState(() => {
+    const n = Number(searchParams.get("mutat"));
+    return Number.isInteger(n) && n > PAGE ? n : PAGE;
+  });
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? null));
@@ -321,12 +273,12 @@ export function ProvidersContent({
     return () => window.removeEventListener("eskuvo:set-query", h);
   }, []);
 
-  // Reset to first page when the result set or page size changes.
-  const filterKey = JSON.stringify([category, sortBy, pageSize, query]);
+  // Új szűrésnél vagy rendezésnél a lista újra az elejéről indul.
+  const filterKey = JSON.stringify([category, sortBy, query]);
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (filterKey !== prevFilterKey) {
     setPrevFilterKey(filterKey);
-    setCurrentPage(1);
+    setVisible(PAGE);
   }
 
   /* A listázás aktuális állapota. A szűrők a címsorba is bekerülnek, és a
@@ -345,8 +297,9 @@ export function ProvidersContent({
   const backQuery = useMemo(() => {
     const qs = new URLSearchParams(listQuery);
     if (sortBy === "default") qs.set("sor", String(orderSeed));
+    if (visible > PAGE) qs.set("mutat", String(visible));
     return qs.toString();
-  }, [listQuery, sortBy, orderSeed]);
+  }, [listQuery, sortBy, orderSeed, visible]);
 
   const listUrl = `${pathname}${backQuery ? `?${backQuery}` : ""}${pathname === "/" ? "#szolgaltatok" : ""}`;
 
@@ -402,57 +355,8 @@ export function ProvidersContent({
   const resultCount = filtered.length + (showHouseOffer ? HOUSE_OFFER_COUNT : 0);
   const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5";
 
-  // Pagination counts featured + normal together; featured stay at the front.
+  // A kiemeltek mindig a lista elején állnak.
   const combined = [...featured, ...sortedNormal];
-  const totalPages = Math.max(1, Math.ceil(combined.length / pageSize));
-  const page = Math.min(currentPage, totalPages);
-  const pageItems = combined.slice((page - 1) * pageSize, page * pageSize);
-  /* A meghívó-ajánlat az első oldal legelső helyén áll. */
-  const houseOfferHere = showHouseOffer && page === 1;
-  const pageNumbers = ((): (number | "…")[] => {
-    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
-    const pages: (number | "…")[] = [1];
-    if (page > 3) pages.push("…");
-    for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
-    if (page < totalPages - 2) pages.push("…");
-    pages.push(totalPages);
-    return pages;
-  })();
-
-  /* A lapozó a lista alján. */
-  const renderPager = (className: string) => totalPages > 1 ? (
-    <div className={`flex items-center gap-1 flex-wrap ${className}`}>
-      <button
-        onClick={() => goToPage(Math.max(1, page - 1))}
-        disabled={page === 1}
-        className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-        aria-label="Előző oldal"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </button>
-      {pageNumbers.map((n, i) =>
-        n === "…" ? (
-          <span key={`e-${i}`} className="px-2 text-gray-400 select-none">…</span>
-        ) : (
-          <button
-            key={n}
-            onClick={() => goToPage(n)}
-            className={`min-w-[36px] h-9 px-2 rounded-full border text-sm font-medium transition-colors cursor-pointer ${page === n ? "tile-cta border-[#84AAA6] text-white" : "border-gray-200 text-gray-700 hover:bg-gray-50"}`}
-          >
-            {n}
-          </button>
-        ),
-      )}
-      <button
-        onClick={() => goToPage(Math.min(totalPages, page + 1))}
-        disabled={page === totalPages}
-        className="p-2 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
-        aria-label="Következő oldal"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </button>
-    </div>
-  ) : null;
 
   const pillCls = (active: boolean) =>
     cn(
@@ -482,8 +386,8 @@ export function ProvidersContent({
       {hideCategoryPills && <div className="mb-5 hidden w-80 lg:block"><MapViewButton /></div>}
 
       {/* ── Controls ── */}
-      <div ref={listTopRef} className="mb-6 scroll-mt-24">
-        {/* Desktop: title left, page size + view + sort right */}
+      <div className="mb-6">
+        {/* Desktop: title left, view + sort right */}
         <div className="hidden lg:flex items-center justify-between gap-3">
           {/* A főoldalon itt áll a szekció címe (Összes szolgáltató, ill. a
               kategória neve); mobilon a ProvidersSectionTitle
@@ -496,13 +400,12 @@ export function ProvidersContent({
             <h2 className="text-[24px] font-bold text-gray-900">Szolgáltatók</h2>
           )}
           <div className="flex items-stretch gap-2">
-            <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
             <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
             <SortDropdown sortBy={sortBy} setSortBy={setSortBy} />
           </div>
         </div>
 
-        {/* Mobile: category (full), then view + sort + page size filling one
+        {/* Mobile: category (full), then view + sort filling one
             row. A főoldalon a kategória-legördülő csak a Szűrő gombra nyílik
             ki. */}
         <div className="lg:hidden space-y-2">
@@ -514,10 +417,9 @@ export function ProvidersContent({
           {(!hideCategoryPills || filterOpen) && (
             <FilterSelect value={category} onChange={setCategory} options={categoryOptions} placeholder="Válassz kategóriát" allLabel="Összes kategória" fullWidthMobile />
           )}
-          <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2">
+          <div className="grid grid-cols-[auto_1fr] items-stretch gap-2">
             <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
             <SortDropdown sortBy={sortBy} setSortBy={setSortBy} fill />
-            <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
           </div>
         </div>
       </div>
@@ -536,8 +438,8 @@ export function ProvidersContent({
               utána a kiemelt szolgáltatók (a kártyájukon a „Kiemelt
               szolgáltató" címkével), majd a többiek. */}
           <div className={gridCls}>
-            {houseOfferHere && <MeghivoPromoCard listView={viewMode === "list"} />}
-            {pageItems.map((p) => (
+            {showHouseOffer && <MeghivoPromoCard listView={viewMode === "list"} />}
+            {combined.slice(0, visible).map((p) => (
               viewMode === "list" ? (
                 <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
               ) : (
@@ -546,7 +448,15 @@ export function ProvidersContent({
             ))}
           </div>
 
-          {renderPager("justify-center mt-8")}
+          {combined.length > visible && (
+            <button
+              type="button"
+              onClick={() => setVisible((v) => v + PAGE)}
+              className="btn-chat mx-auto mt-8 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
+            >
+              Továbbiak
+            </button>
+          )}
         </>
       )}
     </div>
