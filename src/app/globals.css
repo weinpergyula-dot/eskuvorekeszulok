@@ -2264,3 +2264,17 @@ html.a11y-underline a { text-decoration: underline !important; }
 .mobile-hero-down:nth-child(2) { animation-delay: 0.22s; }
 .mobile-hero-down:nth-child(3) { animation-delay: 0.44s; }
 @media (prefers-reduced-motion: reduce) { .mobile-hero-down { animation: none; } }
+
+/* Arany partner profiloldala: a zöld kiemelések helyett arany. */
+[data-gold] .tile-cta {
+  background: linear-gradient(135deg, #CDAE72 0%, #B8925A 60%, #9C7840 100%);
+  box-shadow: 0 10px 24px -12px rgba(140, 100, 20, 0.6);
+}
+[data-gold] .btn-chat { background: #FBF6EA; color: #8F6A2A; box-shadow: inset 0 0 0 1px rgba(201, 169, 106, 0.55); }
+[data-gold] .btn-chat:hover { background: #F5ECD8; }
+[data-gold] .seg-tab[data-active="true"] { background: #B8925A; color: #fff; }
+[data-gold] .text-\[\#84AAA6\] { color: #B8925A; }
+[data-gold] .hover\:text-\[\#84AAA6\]:hover { color: #8F6A2A; }
+[data-gold] .bg-\[\#84AAA6\]\/5 { background-color: #FDFAF3; border-color: rgba(201, 169, 106, 0.5); }
+[data-gold] .bg-\[\#F0F6F5\] { background-color: #FBF6EA; }
+@media (min-width: 768px) { [data-gold] .gold-ring { --tw-ring-color: #C9A96A; } }

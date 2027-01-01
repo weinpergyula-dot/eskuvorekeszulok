@@ -43,7 +43,7 @@ export function ProviderHero({
       ref={cardRef}
       {...holdHandlers}
       className={cn(
-        "relative overflow-hidden bg-[#EEF3F2]",
+        "gold-ring relative overflow-hidden bg-[#EEF3F2]",
         bleed
           ? "h-[64vh] min-h-[380px] max-h-[620px] md:h-auto md:max-h-none md:aspect-[16/9] md:rounded-[32px] md:ring-1 md:ring-white/70 md:shadow-[0_30px_60px_-30px_rgba(20,45,42,0.6)]"
           : "rounded-[30px] aspect-[4/4.6] sm:aspect-[16/10] ring-1 ring-white/70 shadow-[0_30px_50px_-28px_rgba(20,45,42,0.6)]"
