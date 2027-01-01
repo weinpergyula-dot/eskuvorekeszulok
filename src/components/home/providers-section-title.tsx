@@ -18,14 +18,14 @@ import { CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
 export function ProvidersSectionTitle() {
   const [category, setCategory] = useState("");
   const [count, setCount] = useState<number | null>(null);
-  const [filter, setFilter] = useState({ open: false, active: false });
+  const [filter, setFilter] = useState({ open: false });
 
   useEffect(() => {
     const h = (e: Event) => setCategory((e as CustomEvent<string>).detail ?? "");
     window.addEventListener("eskuvo:category", h);
     const c = (e: Event) => setCount((e as CustomEvent<number>).detail);
     window.addEventListener("eskuvo:count", c);
-    const f = (e: Event) => setFilter((e as CustomEvent<{ open: boolean; active: boolean }>).detail);
+    const f = (e: Event) => setFilter((e as CustomEvent<{ open: boolean }>).detail);
     window.addEventListener("eskuvo:filter-state", f);
     return () => {
       window.removeEventListener("eskuvo:filter-state", f);
@@ -79,8 +79,7 @@ export function ProvidersSectionTitle() {
           {count !== null && <span className="font-semibold text-gray-500"> ({count})</span>}
         </h2>
         <div className="flex shrink-0 items-center gap-2">
-          {/* Mobilon (lg alatt) a megyeszűrő ezzel nyílik; desktopon a bal
-              oldali megyelista mindig látszik. */}
+          {/* Mobilon (lg alatt) a kategória-legördülő ezzel nyílik. */}
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("eskuvo:toggle-filter"))}
@@ -90,7 +89,6 @@ export function ProvidersSectionTitle() {
             className={iconBtn(filter.open)}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            {filter.active && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#B8925A]" aria-label="Aktív szűrő" />}
           </button>
           <button
             type="button"
