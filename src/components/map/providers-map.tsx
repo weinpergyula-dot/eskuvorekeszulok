@@ -6,6 +6,7 @@ import { ArrowUp, LayoutGrid, MapPin, SearchX, Tag } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
+import { LoadMore } from "@/components/providers/load-more";
 import { ProviderRow } from "@/components/providers/provider-tile";
 import { FilterSelect, SelectionChip } from "@/components/providers/providers-content";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
@@ -272,15 +273,7 @@ export function ProvidersMap({
                     <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
                   ))}
                 </div>
-                {list.length > visible && (
-                  <button
-                    type="button"
-                    onClick={() => setVisible((v) => v + PAGE)}
-                    className="btn-chat mx-auto mt-5 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
-                  >
-                    Továbbiak
-                  </button>
-                )}
+                {list.length > visible && <LoadMore key={`${category}-${county}-${visible}`} setVisible={setVisible} step={PAGE} />}
               </>
             )}
           </section>

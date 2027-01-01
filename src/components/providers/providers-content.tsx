@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { SearchX, ChevronDown, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MapViewButton } from "@/components/home/map-view-button";
+import { LoadMore } from "@/components/providers/load-more";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
@@ -198,7 +199,7 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
-/** Ennyi szolgáltató látszik elsőre, és ennyit hoz be a Továbbiak gomb. */
+/** Ennyi szolgáltató látszik elsőre, és ennyivel bővül a lista görgetéskor. */
 const PAGE = 10;
 
 // ── Providers list ──────────────────────────────────────────────────────────
@@ -448,15 +449,7 @@ export function ProvidersContent({
             ))}
           </div>
 
-          {combined.length > visible && (
-            <button
-              type="button"
-              onClick={() => setVisible((v) => v + PAGE)}
-              className="btn-chat mx-auto mt-8 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
-            >
-              Továbbiak
-            </button>
-          )}
+          {combined.length > visible && <LoadMore key={`${filterKey}-${visible}`} setVisible={setVisible} step={PAGE} />}
         </>
       )}
     </div>
