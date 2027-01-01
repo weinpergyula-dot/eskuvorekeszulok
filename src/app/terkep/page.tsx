@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Map as MapIcon } from "lucide-react";
+import { Loader2, Map as MapIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ProvidersMap } from "@/components/map/providers-map";
 import { getApprovedProviders } from "@/lib/approved-providers";
@@ -23,7 +23,11 @@ export default async function TerkepPage() {
   return (
     <div>
       <PageHeader icon={MapIcon} title="Térképes keresés" bottomBg={MAP_BG} description="Keress rá a településre, vagy válassz megyét a térképen, és nézd meg az ott elérhető szolgáltatókat." />
-      <Suspense fallback={<div className="min-h-[60vh]" style={{ backgroundColor: MAP_BG }} />}>
+      <Suspense fallback={
+        <div role="status" className="grid min-h-[60vh] place-items-center" style={{ backgroundColor: MAP_BG }}>
+          <Loader2 aria-label="Betöltés…" className="h-9 w-9 animate-spin text-[#5C8480]" />
+        </div>
+      }>
         <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} background={MAP_BG} />
       </Suspense>
     </div>
