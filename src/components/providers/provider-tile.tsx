@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { MapPin, Star, MessageCircle, ArrowRight, Flame, Eye, ChevronDown, ChevronLeft, ChevronRight, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { optimizedImageUrl } from "@/lib/image-utils";
 import { CATEGORY_LABELS, type Provider } from "@/lib/types";
 import { FavoriteButton } from "@/components/providers/favorite-button";
 import { ChatLink, LoginGateLink } from "@/components/providers/masked-contact";
@@ -16,6 +17,44 @@ import { quoteHrefFor } from "@/lib/quote-href";
 
 /* Ennyi ideig látszik egy kép a kártya slideshow-jában. */
 const SLIDE_MS = 4000;
+
+/* A képernyő fölött és alatt ennyire lévő kártyák képei vannak betöltve. */
+const NEAR_MARGIN = "800px 0px";
+
+/* Igaz, amíg a kártya a képernyő közelében van. A hosszú listákban csak ezek
+   a kártyák tartanak képet és üveghatást a memóriában: enélkül az iPhone
+   Safari néhány adag után összeomlik. */
+function useNearScreen(ref: RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => setNear(entries[entries.length - 1].isIntersecting), { rootMargin: NEAR_MARGIN });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return near;
+}
+
+/* A slideshow-ból csak az aktuális és a szomszédos képek kellenek (az utolsó
+   után az első jön). */
+const nearSlide = (i: number, idx: number, count: number) =>
+  Math.abs(i - idx) <= 1 || i === (idx + 1) % count;
+
+/* Kicsinyített kép; ha a kicsinyítés nem sikerül, az eredetit mutatja. */
+function CardImage({ src, alt, width }: { src: string; alt: string; width: number }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={failed ? src : optimizedImageUrl(src, width)}
+      alt={alt}
+      decoding="async"
+      onError={() => setFailed(true)}
+      className="h-full w-full object-cover"
+    />
+  );
+}
 
 /* ── Közös slideshow: automatikus lapozás, amíg a fotó legalább félig a
    képernyőn van és a látogató nem fogja; kézi húzással is lapozható. */
@@ -124,6 +163,7 @@ export function ProviderTile({
   const [open, setOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
   const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(shown.length);
+  const near = useNearScreen(cardRef);
 
   const rating = provider.average_rating ?? 0;
   const reviews = provider.review_count ?? 0;
@@ -137,7 +177,7 @@ export function ProviderTile({
       <div
         ref={cardRef}
         {...holdHandlers}
-        className="relative z-10 overflow-hidden rounded-[30px] bg-[#EEF3F2] aspect-[4/4.4] sm:aspect-[4/4] ring-1 ring-white/70 shadow-[0_30px_50px_-28px_rgba(20,45,42,0.6)]">
+        className={cn("relative z-10 overflow-hidden rounded-[30px] bg-[#EEF3F2] aspect-[4/4.4] sm:aspect-[4/4] ring-1 ring-white/70 shadow-[0_30px_50px_-28px_rgba(20,45,42,0.6)]", !near && "glass-off")}>
         {shown.length > 0 ? (
           <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
             {shown.map((src, i) => (
@@ -148,8 +188,7 @@ export function ProviderTile({
                 aria-label="Képek megtekintése"
                 className="relative h-full w-full shrink-0 snap-center cursor-zoom-in"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={i === 0 ? provider.full_name : ""} loading="lazy" className="h-full w-full object-cover" />
+                {near && nearSlide(i, idx, shown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={828} />}
               </button>
             ))}
           </div>
@@ -188,8 +227,7 @@ export function ProviderTile({
           <div className="flex items-center gap-3">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 ring-2 ring-white/90 shadow-[0_8px_20px_-8px_rgba(0,0,0,0.6)]">
               {provider.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={provider.avatar_url} alt="" className="h-full w-full object-cover" />
+                near && <CardImage src={provider.avatar_url} alt="" width={256} />
               ) : (
                 <span className="font-heading text-xl font-bold">{provider.full_name.charAt(0)}</span>
               )}
@@ -241,7 +279,7 @@ export function ProviderTile({
       <div className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "-mt-8 grid-rows-[1fr]" : "grid-rows-[0fr]")}>
         <div className="-mx-2 overflow-hidden">
           <div className="px-2 pb-3">
-            <div className={cn("rounded-b-[30px] bg-white/85 backdrop-blur-xl px-5 pb-5 pt-12 ring-1 ring-black/[0.06] shadow-[0_8px_18px_-12px_rgba(20,45,42,0.35)] transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
+            <div className={cn("rounded-b-[30px] bg-white/85 px-5 pb-5 pt-12 ring-1 ring-black/[0.06] shadow-[0_8px_18px_-12px_rgba(20,45,42,0.35)] transition-opacity duration-300", open ? "opacity-100" : "opacity-0")}>
               {intro ? (
                 <p className="text-[15px] leading-relaxed text-[#404040] whitespace-pre-line">{intro}</p>
               ) : (
@@ -308,6 +346,7 @@ export function ProviderRow({
   /* A sor képe is magától lapoz (mint a kártyán), töltődő csíkokkal. */
   const rowShown = rowImages.slice(0, 6);
   const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(rowShown.length);
+  const near = useNearScreen(cardRef);
   const rating = provider.average_rating ?? 0;
   const reviews = provider.review_count ?? 0;
   const counties = provider.counties ?? [];
@@ -323,7 +362,7 @@ export function ProviderRow({
         <div
           ref={cardRef}
           {...holdHandlers}
-          className="relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]"
+          className={cn("relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]", !near && "glass-off")}
         >
           {rowShown.length > 0 ? (
             <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
@@ -335,8 +374,7 @@ export function ProviderRow({
                   aria-label="Képek megtekintése"
                   className="h-full w-full shrink-0 snap-center cursor-zoom-in"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={i === 0 ? provider.full_name : ""} loading="lazy" className="h-full w-full object-cover" />
+                  {near && nearSlide(i, idx, rowShown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={384} />}
                 </button>
               ))}
             </div>
@@ -537,8 +575,12 @@ export function GalleryViewer({
         >
           {images.map((src, i) => (
             <div key={src + i} className="flex h-full w-full shrink-0 snap-center items-center justify-center px-3 pb-32 pt-2 sm:px-20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={`${provider.full_name} – ${i + 1}. kép`} className="max-h-full max-w-full rounded-[22px] object-contain shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]" />
+              {/* Itt az eredeti méretű képek látszanak, ezért egyszerre csak az
+                  aktuális és a két szomszédja van betöltve. */}
+              {Math.abs(i - current) <= 1 && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={src} alt={`${provider.full_name} – ${i + 1}. kép`} className="max-h-full max-w-full rounded-[22px] object-contain shadow-[0_30px_60px_-30px_rgba(0,0,0,0.8)]" />
+              )}
             </div>
           ))}
         </div>
