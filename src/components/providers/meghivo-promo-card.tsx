@@ -21,28 +21,33 @@ export function MeghivoPromoCard({ listView = false }: { listView?: boolean }) {
     return (
       <a
         href="/meghivo"
-        className="group relative flex items-center gap-3 overflow-hidden rounded-[26px] p-2 ring-1 ring-[#C9A24B]/60 shadow-[0_16px_34px_-24px_rgba(140,100,20,0.6)]"
+        className="group relative flex min-h-[196px] overflow-hidden rounded-[22px] ring-1 ring-[#C9A24B]/60 shadow-[0_20px_44px_-26px_rgba(140,100,20,0.6)] lg:min-h-[232px] lg:rounded-[24px]"
         style={{ background: "linear-gradient(140deg, #FFFCF4 0%, #F9EDCD 55%, #EFD796 100%)" }}
       >
-        <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-[#E2BE64]/40 blur-3xl transform-gpu" />
-        <span className="relative flex h-[92px] w-[92px] sm:h-[104px] sm:w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-[20px] bg-white ring-1 ring-[#C9A24B]/40">
+        <span className="relative w-[37%] shrink-0 overflow-hidden bg-white lg:w-[42%]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/meghivo/slide-gold.webp" alt="" loading="lazy" className="h-full w-full object-cover object-center" />
+          <img src="/meghivo/slide-gold.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
         </span>
-        <div className="relative min-w-0 flex-1 py-1">
-          <p className="inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: GOLD }}>
+        <div className="relative flex min-w-0 flex-1 flex-col pb-3 pl-4 pr-3.5 pt-4 lg:pb-4 lg:pl-7 lg:pr-5 lg:pt-6">
+          <p className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] lg:text-[11px] lg:tracking-[0.16em]" style={{ color: GOLD }}>
             <Sparkles className="h-3 w-3" /> Saját szolgáltatás
           </p>
-          <h3 className="mt-0.5 font-heading text-[17px] sm:text-[19px] font-bold leading-tight text-[#3E3018] line-clamp-1">
+          <h3 className="mt-1 font-heading text-[19px] font-bold leading-[1.2] text-[#3E3018] line-clamp-2 lg:mt-1.5 lg:text-[25px]">
             Digitális esküvői meghívó
           </h3>
-          <p className="mt-1 text-[13px] text-[#6B5836]">
-            3 csomag · már <span className="font-semibold text-[#3E3018]">14&nbsp;900&nbsp;Ft</span>-tól
+          <p className="mt-1.5 text-[13.5px] leading-[1.45] text-[#6B5836] lg:mt-2 lg:text-[14.5px]">
+            3 csomag közül választhattok.
           </p>
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#C9A24B]/35 pt-2.5 lg:pt-3.5">
+            <p className="text-[12.5px] text-[#6B5836] lg:text-[14px]">
+              már <span className="font-semibold text-[#3E3018]">14&nbsp;900&nbsp;Ft</span>-tól
+            </p>
+            <span className="tile-cta-gold inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold lg:h-9 lg:w-auto lg:pl-4 lg:pr-3">
+              <span className="hidden lg:inline">Megnézem</span>
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
         </div>
-        <span className="tile-cta-gold relative mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-label="Megnézem">
-          <ArrowRight className="h-4 w-4" />
-        </span>
       </a>
     );
   }
