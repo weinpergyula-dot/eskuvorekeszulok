@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Loader2, Map as MapIcon } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { SettlementSearch } from "@/components/map/settlement-search";
 import type { Settlement } from "@/lib/settlements";
-import { cn } from "@/lib/utils";
 
 /** A töltésjelzés legalább ennyi ideig látszik, hogy el lehessen olvasni. */
 const MIN_LOADING_MS = 2000;
@@ -60,35 +59,6 @@ function useGoToSettlement() {
   return { select, overlay };
 }
 
-/** Mobilon: „Keress település alapján” gomb, ami kinyitja a településkeresőt. */
-export function MapViewButton() {
-  const [open, setOpen] = useState(false);
-  const { select, overlay } = useGoToSettlement();
-  const panelId = useId();
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="btn-chat flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-base font-bold"
-      >
-        <MapIcon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-        Keress település alapján
-        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div id={panelId} className="mt-2 rounded-xl border border-gray-200 bg-white p-3">
-          <SettlementSearch autoFocus onSelect={select} />
-        </div>
-      )}
-      {overlay}
-    </div>
-  );
-}
-
 const CITIES: Settlement[] = [
   { name: "Budapest", county: "Budapest" },
   { name: "Debrecen", county: "Hajdú-Bihar" },
@@ -98,19 +68,19 @@ const CITIES: Settlement[] = [
   { name: "Miskolc", county: "Borsod-Abaúj-Zemplén" },
 ];
 
-/** „Hol lesz az esküvő?” sáv: mindig látható településkereső, alatta a
-    nagyvárosok gyorsgombjai. */
+/** „Hol lesz az esküvő?” sáv: mindig látható településkereső. A magyarázó
+    mondat és a nagyvárosok gyorsgombjai csak desktopon látszanak. */
 export function SettlementPanel() {
   const { select, overlay } = useGoToSettlement();
 
   return (
-    <div className="rounded-[28px] bg-[#F0F6F5] px-4 py-6 text-center sm:px-8 sm:py-7">
-      <h2 className="text-[20px] font-bold text-gray-900 sm:text-[22px]">Hol lesz az esküvő?</h2>
-      <p className="mt-1 text-base text-gray-600">
+    <div className="rounded-[28px] bg-[#F0F6F5] px-4 pb-5 pt-4 text-center lg:px-8 lg:py-7">
+      <h2 className="text-[20px] font-bold text-gray-900 lg:text-[22px]">Hol lesz az esküvő?</h2>
+      <p className="mt-1 hidden text-base text-gray-600 lg:block">
         Írd be a települést, és megmutatjuk, kik vállalnak ott esküvőt.
       </p>
-      <SettlementSearch large onSelect={select} className="mx-auto mt-4 max-w-xl text-left" />
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <SettlementSearch large onSelect={select} className="mx-auto mt-3 max-w-xl lg:mt-4 text-left" />
+      <div className="mt-4 hidden flex-wrap justify-center gap-2 lg:flex">
         {CITIES.map((c) => (
           <button
             key={c.name}
