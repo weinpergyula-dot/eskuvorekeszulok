@@ -96,7 +96,8 @@ export default async function ProviderProfilePage({ params }: PageProps) {
      az aljára felcsúszik a tartalom fehér lapja; mobilon alul rögzített
      ajánlatkérő sáv, desktopon ragadós ajánlatkérő kártya. */
   return (
-    <div className="pb-6 md:pb-16">
+    /* Arany partnernél az oldal kiemelőszíne arany (globals.css, [data-gold]). */
+    <div className="pb-6 md:pb-16" data-gold={provider.featured === "gold" || undefined}>
       <ViewTracker providerId={provider.id} />
 
       {/* Borítókép – mobilon teljes szélességben, a fejléc lekerekített alja mögé fut */}
@@ -121,14 +122,14 @@ export default async function ProviderProfilePage({ params }: PageProps) {
       <div className="relative -mt-8 md:mt-8 max-w-7xl mx-auto md:px-6 lg:px-8">
         <div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-8 md:items-start">
           {/* Felcsúszó lap: bemutatkozás, galéria, árak, chat, értékelések */}
-          <div className="sheet-up relative rounded-t-[32px] md:rounded-[32px] bg-white px-4 pt-3 pb-6 sm:px-8 sm:pt-8 md:ring-1 md:ring-black/5 md:shadow-[0_24px_50px_-30px_rgba(20,45,42,0.5)]">
+          <div className="gold-ring sheet-up relative rounded-t-[32px] md:rounded-[32px] bg-white px-4 pt-3 pb-6 sm:px-8 sm:pt-8 md:ring-1 md:ring-black/5 md:shadow-[0_24px_50px_-30px_rgba(20,45,42,0.5)]">
             <div className="mx-auto mb-4 h-1.5 w-11 rounded-full bg-gray-900/15 md:hidden" aria-hidden />
             <ProviderTabs provider={provider} contactFields={contactFields} />
           </div>
 
           {/* Desktop: ragadós ajánlatkérő kártya */}
           <aside className="hidden md:block sticky top-24">
-            <div className="rounded-[28px] bg-white p-6 ring-1 ring-black/5 shadow-[0_24px_50px_-30px_rgba(20,45,42,0.55)]">
+            <div className="gold-ring rounded-[28px] bg-white p-6 ring-1 ring-black/5 shadow-[0_24px_50px_-30px_rgba(20,45,42,0.55)]">
               <p className="text-[22px] font-bold text-gray-900 leading-tight [font-family:var(--font-heading)]">Kérj ajánlatot</p>
               <p className="mt-1 text-[15px] text-gray-500">
                 Írd meg a dátumot és az elképzeléseidet – {provider.full_name} közvetlenül neked válaszol.
