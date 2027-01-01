@@ -84,7 +84,9 @@ export function ProviderTabs({ provider }: { provider: Provider }) {
   ];
 
   return (
-    <div>
+    /* Az Elérhetőségek és az Értékelések fülön nem kell az oldal alján lebegő
+       ajánlatkérő sáv (globals.css, .mobile-bottom-bar). */
+    <div data-hide-bottom-bar={active === "message" || active === "reviews" || undefined}>
       {/* Tab bar – szegmentált kapszula */}
       <div className="seg-tabs mb-6 overflow-x-auto scrollbar-none">
         {tabs.map((tab) => (
