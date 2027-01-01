@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { MapPin, Star, MessageCircle, ArrowRight, Flame, Eye, ChevronDown, ChevronLeft, ChevronRight, Send, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,11 +19,12 @@ import { quoteHrefFor } from "@/lib/quote-href";
 const SLIDE_MS = 4000;
 
 /* A képernyő fölött és alatt ennyire lévő kártyák képei vannak betöltve. */
-const NEAR_MARGIN = "800px 0px";
+const NEAR_MARGIN = "600px 0px";
 
 /* Igaz, amíg a kártya a képernyő közelében van. A hosszú listákban csak ezek
-   a kártyák tartanak képet és üveghatást a memóriában: enélkül az iPhone
-   Safari néhány adag után összeomlik. */
+   a kártyák tartanak képsávot és üveghatást: az iPhone Safari minden
+   lapozható sávot és a fölötte lévő elemeket külön rétegként tart a
+   memóriában, és sok kártyánál összeomlik. */
 function useNearScreen(ref: RefObject<HTMLElement | null>) {
   const [near, setNear] = useState(false);
   useEffect(() => {
@@ -64,12 +65,20 @@ export function useSlideshow(count: number) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [holding, setHolding] = useState(false);
+  /* A távoli kártya képsávja kikerül az oldalból; visszatérve ott folytatja,
+     ahol abbahagyta. */
+  const idxRef = useRef(0);
+  const attachStrip = useCallback((el: HTMLDivElement | null) => {
+    stripRef.current = el;
+    if (el) el.scrollLeft = idxRef.current * el.clientWidth;
+  }, []);
   const playing = visible && !holding && count > 1;
 
   const onScroll = () => {
     const el = stripRef.current;
     if (!el) return;
-    setIdx(Math.round(el.scrollLeft / el.clientWidth));
+    idxRef.current = Math.round(el.scrollLeft / el.clientWidth);
+    setIdx(idxRef.current);
   };
 
   useEffect(() => {
@@ -99,7 +108,7 @@ export function useSlideshow(count: number) {
     onPointerLeave: () => setHolding(false),
   };
 
-  return { stripRef, cardRef, idx, onScroll, playing, holdHandlers };
+  return { stripRef, attachStrip, cardRef, idx, onScroll, playing, holdHandlers };
 }
 
 /* A slideshow kis, töltődő státuszcsíkjai. */
@@ -162,7 +171,7 @@ export function ProviderTile({
 
   const [open, setOpen] = useState(false);
   const [viewerAt, setViewerAt] = useState<number | null>(null);
-  const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(shown.length);
+  const { attachStrip, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(shown.length);
   const near = useNearScreen(cardRef);
 
   const rating = provider.average_rating ?? 0;
@@ -178,8 +187,8 @@ export function ProviderTile({
         ref={cardRef}
         {...holdHandlers}
         className={cn("relative z-10 overflow-hidden rounded-[30px] bg-[#EEF3F2] aspect-[4/4.4] sm:aspect-[4/4] ring-1 ring-white/70 shadow-[0_30px_50px_-28px_rgba(20,45,42,0.6)]", !near && "glass-off")}>
-        {shown.length > 0 ? (
-          <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
+        {shown.length > 0 ? near && (
+          <div ref={attachStrip} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
             {shown.map((src, i) => (
               <button
                 key={src + i}
@@ -188,7 +197,7 @@ export function ProviderTile({
                 aria-label="Képek megtekintése"
                 className="relative h-full w-full shrink-0 snap-center cursor-zoom-in"
               >
-                {near && nearSlide(i, idx, shown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={828} />}
+                {nearSlide(i, idx, shown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={828} />}
               </button>
             ))}
           </div>
@@ -345,7 +354,7 @@ export function ProviderRow({
   const rowImages = provider.gallery_urls?.length ? provider.gallery_urls : provider.avatar_url ? [provider.avatar_url] : [];
   /* A sor képe is magától lapoz (mint a kártyán), töltődő csíkokkal. */
   const rowShown = rowImages.slice(0, 6);
-  const { stripRef, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(rowShown.length);
+  const { attachStrip, cardRef, idx, onScroll, playing, holdHandlers } = useSlideshow(rowShown.length);
   const near = useNearScreen(cardRef);
   const rating = provider.average_rating ?? 0;
   const reviews = provider.review_count ?? 0;
@@ -364,8 +373,8 @@ export function ProviderRow({
           {...holdHandlers}
           className={cn("relative h-[104px] w-[104px] shrink-0 overflow-hidden rounded-[20px] bg-[#EEF3F2] lg:h-[136px] lg:w-[136px]", !near && "glass-off")}
         >
-          {rowShown.length > 0 ? (
-            <div ref={stripRef} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
+          {rowShown.length > 0 ? near && (
+            <div ref={attachStrip} onScroll={onScroll} className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scrollbar-none">
               {rowShown.map((src, i) => (
                 <button
                   key={src + i}
@@ -374,7 +383,7 @@ export function ProviderRow({
                   aria-label="Képek megtekintése"
                   className="h-full w-full shrink-0 snap-center cursor-zoom-in"
                 >
-                  {near && nearSlide(i, idx, rowShown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={384} />}
+                  {nearSlide(i, idx, rowShown.length) && <CardImage src={src} alt={i === 0 ? provider.full_name : ""} width={384} />}
                 </button>
               ))}
             </div>

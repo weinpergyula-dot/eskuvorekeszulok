@@ -276,10 +276,10 @@ export function HeroCarousel() {
      időzítővel). */
   const slideMs = isVideo ? Math.min(videoMs, VIDEO_SAFETY_MS) : IMAGE_MS;
   useEffect(() => {
-    if (paused) return;
+    if (paused || !isDesktop) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), isVideo ? VIDEO_SAFETY_MS : IMAGE_MS);
     return () => clearTimeout(t);
-  }, [paused, index, isVideo]);
+  }, [paused, isDesktop, index, isVideo]);
   const onVideoEnded = () => {
     if (!paused && SLIDES[index].video) setIndex((i) => (i + 1) % SLIDES.length);
   };

@@ -68,8 +68,8 @@ export function BackgroundMusic() {
 
   return (
     <>
-      {/* loop = folyamatos ismétlés */}
-      <audio ref={audioRef} src={SRC} loop preload="auto" />
+      {/* loop = folyamatos ismétlés; a fájl (11 MB) csak bekapcsoláskor töltődik */}
+      <audio ref={audioRef} src={SRC} loop preload="none" />
 
       <button
         onClick={toggle}
