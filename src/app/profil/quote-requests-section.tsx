@@ -117,34 +117,10 @@ function SendForm({ onSent, onCancel, userId, prefill }: { onSent: () => void; o
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [countyCountMap, setCountyCountMap] = useState<Record<string, number>>({});
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
-
-  // Fetch per-county provider counts when category changes
-  useEffect(() => {
-    if (!category) { setCountyCountMap({}); return; }
-    fetch(`/api/providers/matching-count?category=${encodeURIComponent(category)}`)
-      .then(r => r.json())
-      .then(d => {
-        const map: Record<string, number> = {};
-        for (const c of geographicCounties) map[c] = 0;
-        const providers = (d.providers ?? []) as Array<{ counties?: string[] }>;
-        for (const p of providers) {
-          if (p.counties?.includes("Országosan")) {
-            for (const c of geographicCounties) map[c]++;
-          } else {
-            for (const c of p.counties ?? []) {
-              if (c in map) map[c]++;
-            }
-          }
-        }
-        setCountyCountMap(map);
-      })
-      .catch(() => {});
-  }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleCounty = (county: string) => {
     setSelectedCounties(prev =>
@@ -264,9 +240,6 @@ function SendForm({ onSent, onCancel, userId, prefill }: { onSent: () => void; o
         <div className="flex flex-wrap gap-2">
           {geographicCounties.map(county => {
             const isSelected = selectedCounties.includes(county);
-            const count = category && countyCountMap[county] != null
-              ? countyCountMap[county]
-              : null;
             return (
               <button
                 key={county}
@@ -278,7 +251,7 @@ function SendForm({ onSent, onCancel, userId, prefill }: { onSent: () => void; o
                     : "bg-white text-gray-700 border-gray-300 hover:border-[#84AAA6] hover:text-[#84AAA6]"
                 }`}
               >
-                {county}{count != null && <span className="ml-1 opacity-70 font-normal">({count})</span>}
+                {county}
               </button>
             );
           })}

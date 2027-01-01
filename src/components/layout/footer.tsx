@@ -19,7 +19,7 @@ export async function Footer() {
   const footerCategories = orderedCategories(counts)
     .filter((key) => key === HOUSE_CATEGORY || displayCount(key, counts) > 0)
     .slice(0, 5)
-    .map((key) => ({ href: `/?category=${key}#szolgaltatok`, key, label: CATEGORY_LABELS[key] }));
+    .map((key) => ({ href: `/?category=${key}#szolgaltatok`, label: CATEGORY_LABELS[key] }));
   return (
     <footer className="bg-gray-50 border-t border-gray-200 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 footer-inner">
@@ -35,9 +35,7 @@ export async function Footer() {
             {footerCategories.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-[15px] leading-snug text-gray-900 px-2 py-0.5 rounded-md hover:bg-[#F0F6F5] transition-colors">
-                  {item.label}{counts[item.key] != null && (
-                    <span className="ml-1 text-gray-400 font-normal">({counts[item.key]})</span>
-                  )}
+                  {item.label}
                 </Link>
               </li>
             ))}

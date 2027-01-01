@@ -84,7 +84,7 @@ export function FilterSelect({
           expanded={open}
           onClear={() => { onChange(""); setOpen(false); }}
         >
-          <span className="font-semibold">{selected.label.replace(/ \(\d+\)$/, "")}</span>
+          <span className="font-semibold">{selected.label}</span>
         </SelectionChip>
       ) : (
       <button
@@ -361,7 +361,7 @@ export function ProvidersContent({
     () =>
       orderedCategories(categoryCounts)
         .filter((c) => c === HOUSE_CATEGORY || displayCount(c, categoryCounts) > 0)
-        .map((c) => ({ value: c, label: `${CATEGORY_LABELS[c]} (${displayCount(c, categoryCounts)})` })),
+        .map((c) => ({ value: c, label: CATEGORY_LABELS[c] })),
     [categoryCounts],
   );
 
@@ -397,14 +397,9 @@ export function ProvidersContent({
       );
 
   /* A Meghívók között a saját digitális meghívónk is ott van: a lista élére
-     kerül egy kiemelt sávként, és a darabszám is számol vele. */
+     kerül egy kiemelt sávként, és a találatokba is beleszámít. */
   const showHouseOffer = category === HOUSE_CATEGORY && !query;
   const resultCount = filtered.length + (showHouseOffer ? HOUSE_OFFER_COUNT : 0);
-  /* A főoldali szekciócím a darabszámot is mutatja (lásd
-     ProvidersSectionTitle). */
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("eskuvo:count", { detail: resultCount }));
-  }, [resultCount]);
   const gridCls = viewMode === "list" ? "grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-4" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5";
 
   // Pagination counts featured + normal together; featured stay at the front.
@@ -488,18 +483,17 @@ export function ProvidersContent({
 
       {/* ── Controls ── */}
       <div ref={listTopRef} className="mb-6 scroll-mt-24">
-        {/* Desktop: count left, page size + view + sort right */}
+        {/* Desktop: title left, page size + view + sort right */}
         <div className="hidden lg:flex items-center justify-between gap-3">
           {/* A főoldalon itt áll a szekció címe (Összes szolgáltató, ill. a
-              kategória neve) a darabszámmal; mobilon a ProvidersSectionTitle
+              kategória neve); mobilon a ProvidersSectionTitle
               mutatja a lista fölött. */}
           {hideCategoryPills ? (
             <h2 className="text-[24px] font-bold text-gray-900">
               {CATEGORY_LABELS[category as ServiceCategory] ?? "Összes szolgáltató"}
-              {category && <span className="font-semibold text-gray-500"> ({resultCount})</span>}
             </h2>
           ) : (
-            <p className="text-lg text-gray-900">{resultCount} szolgáltató</p>
+            <h2 className="text-[24px] font-bold text-gray-900">Szolgáltatók</h2>
           )}
           <div className="flex items-stretch gap-2">
             <PageSizeSelect pageSize={pageSize} setPageSize={setPageSize} />
@@ -513,7 +507,7 @@ export function ProvidersContent({
             ki. */}
         <div className="lg:hidden space-y-2">
           {hideCategoryPills && <MapViewButton />}
-          {/* A főoldalon a kategória-legördülő (darabszámokkal) is a Szűrő
+          {/* A főoldalon a kategória-legördülő is a Szűrő
               gombra jelenik meg; a választás a
               gyorskategória-csempékkel és a szekciócímmel szinkronban marad
               (eskuvo:category esemény). */}
@@ -538,9 +532,6 @@ export function ProvidersContent({
         </div>
       ) : (
         <>
-          {/* Mobile: result count above the list – a főoldalon nem kell, ott
-              a darabszám a szekció címében van. */}
-          {!hideCategoryPills && <p className="lg:hidden text-lg text-gray-900 mb-4">{resultCount} szolgáltató</p>}
           {/* Egyetlen lista, címsorok nélkül: elöl a saját meghívó-ajánlatunk,
               utána a kiemelt szolgáltatók (a kártyájukon a „Kiemelt
               szolgáltató" címkével), majd a többiek. */}

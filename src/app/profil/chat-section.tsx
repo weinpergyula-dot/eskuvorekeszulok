@@ -1204,7 +1204,6 @@ export function ChatSection({ userId, withProviderUserId }: Props) {
                   </button>
                   <span className="text-sm text-gray-500">
                     {currentPage + 1} / {totalPages}
-                    <span className="text-gray-400 ml-1">({filteredProviders.length} szolgáltató)</span>
                   </span>
                   <button
                     onClick={() => goToPage(Math.min(totalPages - 1, currentPage + 1))}

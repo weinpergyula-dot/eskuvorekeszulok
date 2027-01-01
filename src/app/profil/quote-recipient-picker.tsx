@@ -162,7 +162,7 @@ export function RecipientPicker({
             );
           })}
       </div>
-      <p className="text-[10px] text-gray-400 mt-1.5">{checkedIds.size} / {providers.length} szolgáltató kijelölve</p>
+      <p className="text-[10px] text-gray-400 mt-1.5">{checkedIds.size} szolgáltató kijelölve</p>
     </div>
   );
 }

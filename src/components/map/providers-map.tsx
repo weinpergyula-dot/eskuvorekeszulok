@@ -170,12 +170,12 @@ export function ProvidersMap({
     () =>
       orderedCategories(categoryCounts)
         .filter((c) => displayCount(c, categoryCounts) > 0)
-        .map((c) => ({ value: c, label: `${CATEGORY_LABELS[c]} (${displayCount(c, categoryCounts)})` })),
+        .map((c) => ({ value: c, label: CATEGORY_LABELS[c] })),
     [categoryCounts],
   );
   const countyOptions = [
-    { value: NATIONWIDE, label: `Országosan vállalók (${nationwide.length + house})` },
-    ...COUNTIES.filter((c) => c !== NATIONWIDE).map((c) => ({ value: c, label: `${c} (${counts[c] ?? 0})` })),
+    { value: NATIONWIDE, label: "Országosan vállalók" },
+    ...COUNTIES.filter((c) => c !== NATIONWIDE).map((c) => ({ value: c, label: c })),
   ];
 
   return (
@@ -250,7 +250,6 @@ export function ProvidersMap({
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-[20px] font-bold text-gray-900">
                 Elérhető szolgáltatók
-                <span className="font-semibold text-gray-500"> ({total})</span>
               </h2>
               <button
                 type="button"
@@ -279,7 +278,7 @@ export function ProvidersMap({
                     onClick={() => setVisible((v) => v + PAGE)}
                     className="btn-chat mx-auto mt-5 block h-11 w-full rounded-full text-[15px] font-semibold sm:w-72"
                   >
-                    Továbbiak ({list.length - visible})
+                    Továbbiak
                   </button>
                 )}
               </>
