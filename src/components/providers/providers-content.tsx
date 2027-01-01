@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List } from "lucide-react";
+import { SearchX, ChevronDown, ChevronLeft, ChevronRight, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MapViewButton } from "@/components/home/map-view-button";
 import { ProviderRow, ProviderTile } from "./provider-tile";
@@ -16,9 +16,44 @@ type SortOption = "default" | "rating" | "reviews" | "views";
 
 const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 
+// ── Kiválasztott szűrő sávja ────────────────────────────────────────────────
+export function SelectionChip({
+  icon: Icon, children, onEdit, onClear, expanded,
+}: {
+  icon: LucideIcon;
+  children: React.ReactNode;
+  onEdit: () => void;
+  onClear: () => void;
+  expanded?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 rounded-xl border border-[#84AAA6]/50 bg-[#F0F6F5] py-1 pl-2.5 pr-0.5 text-base text-gray-900">
+      <Icon className="h-4 w-4 shrink-0 text-[#5C8480]" />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-expanded={expanded}
+        className="shrink-0 rounded-lg px-1 py-1 text-[15px] font-semibold text-[#4A726E] underline underline-offset-2 hover:text-[#2D5854]"
+      >
+        Módosítom
+      </button>
+      <button
+        type="button"
+        onClick={onClear}
+        aria-label="Választás törlése"
+        title="Választás törlése"
+        className="grid h-8 w-7 shrink-0 place-items-center rounded-lg text-gray-500 hover:text-gray-800"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 // ── Small dropdown ──────────────────────────────────────────────────────────
 export function FilterSelect({
-  value, onChange, options, placeholder, fullWidthMobile = false, className,
+  value, onChange, options, placeholder, fullWidthMobile = false, className, chipIcon: ChipIcon,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -26,6 +61,9 @@ export function FilterSelect({
   placeholder: string;
   fullWidthMobile?: boolean;
   className?: string;
+  /** Ha meg van adva, a kiválasztott érték a térképes kereső
+      településsávjával egyező sávban áll, Módosítom és törlés gombbal. */
+  chipIcon?: LucideIcon;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -37,6 +75,16 @@ export function FilterSelect({
   const selected = options.find((o) => o.value === value);
   return (
     <div ref={ref} className={cn("relative", fullWidthMobile && "w-full sm:w-auto", className)}>
+      {ChipIcon && selected ? (
+        <SelectionChip
+          icon={ChipIcon}
+          onEdit={() => setOpen((o) => !o)}
+          expanded={open}
+          onClear={() => { onChange(""); setOpen(false); }}
+        >
+          <span className="font-semibold">{selected.label.replace(/ \(\d+\)$/, "")}</span>
+        </SelectionChip>
+      ) : (
       <button
         onClick={() => setOpen((o) => !o)}
         className={cn(
@@ -47,6 +95,7 @@ export function FilterSelect({
         <span className={cn("truncate", selected ? "text-[#84AAA6]" : "")}>{selected?.label ?? placeholder}</span>
         <ChevronDown className={cn("h-4 w-4 text-gray-400 shrink-0 transition-transform", open && "rotate-180")} />
       </button>
+      )}
       {open && (
         <div className={cn(
           "absolute right-0 top-full mt-1 max-h-72 overflow-y-auto overflow-x-hidden bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-30",
