@@ -17,8 +17,6 @@ export const metadata = {
 
 export default async function TerkepPage() {
   const { providers, categoryCounts } = await getApprovedProviders();
-  /* A térképhez nem kell elérhetőség, ezért a böngészőbe sem küldjük le. */
-  const publicProviders = providers.map((p) => ({ ...p, email: "", phone: "", pending_changes: null }));
 
   return (
     <div>
@@ -28,7 +26,7 @@ export default async function TerkepPage() {
           <Loader2 aria-label="Betöltés…" className="h-9 w-9 animate-spin text-[#5C8480]" />
         </div>
       }>
-        <ProvidersMap providers={publicProviders} categoryCounts={categoryCounts} background={MAP_BG} />
+        <ProvidersMap providers={providers} categoryCounts={categoryCounts} background={MAP_BG} />
       </Suspense>
     </div>
   );
