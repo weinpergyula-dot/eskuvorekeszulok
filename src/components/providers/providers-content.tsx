@@ -496,7 +496,7 @@ export function ProvidersContent({
           {hideCategoryPills ? (
             <h2 className="text-[24px] font-bold text-gray-900">
               {CATEGORY_LABELS[category as ServiceCategory] ?? "Összes szolgáltató"}
-              <span className="font-semibold text-gray-500"> ({resultCount})</span>
+              {category && <span className="font-semibold text-gray-500"> ({resultCount})</span>}
             </h2>
           ) : (
             <p className="text-lg text-gray-900">{resultCount} szolgáltató</p>
