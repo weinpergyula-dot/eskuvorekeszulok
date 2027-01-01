@@ -1278,8 +1278,6 @@ html.a11y-underline a { text-decoration: underline !important; }
 .mobile-hero[data-offscreen] *::after { animation-play-state: paused !important; }
 .mobile-hero-controls { transition: opacity 0.25s ease; }
 .mobile-hero[data-under-nav] .mobile-hero-controls { opacity: 0; pointer-events: none; }
-.mobile-hero-cta { background-color: var(--cta); }
-.mobile-hero-cta:hover { background-color: var(--cta-hover); }
 .mobile-hero-rec { animation: mobile-hero-rec 1.2s steps(2, jump-none) infinite; }
 /* Fotós dia: az eredeti kivágásból lefelé ráközelít (1,4×), amíg a lány a
    REC keret közepére kerül. A lány a kép függőleges közepén van (0,5H), a

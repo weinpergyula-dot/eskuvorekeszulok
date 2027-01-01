@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { preload } from "react-dom";
-import { ArrowDown, ArrowRight, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { useIsLoggedIn } from "@/components/providers/masked-contact";
 
 /**
@@ -203,11 +203,6 @@ export const SLIDES: MobileSlide[] = [
     sticker: "Kóstolj\nbele!",
   },
 ];
-
-/* A színes gombok helyett fehér, üveghatású gomb arany felirattal. */
-const GOLD = "#B8925A";
-const GLASS_CTA =
-  "border border-white/90 bg-white/90 text-[#9E7A45] shadow-[0_10px_30px_-8px_rgba(0,0,0,0.35)] backdrop-blur-md hover:bg-white";
 
 const INTERVAL_MS = 5000;
 /* Csillogó átváltás: a terület (shine.x0–x1, y0–y1, a dián %) sorokba
@@ -625,20 +620,6 @@ export function MobileHeroBanner() {
     };
   }, []);
 
-  const go = (e: React.MouseEvent<HTMLAnchorElement>, s: MobileSlide) => {
-    e.preventDefault();
-    /* Kategória nélküli diáról (pl. az első) mindig az „Összes” jön, ne
-       maradjon érvényben egy korábban választott kategória. */
-    window.dispatchEvent(new CustomEvent("eskuvo:set-category", { detail: s.category ?? "" }));
-    const target = document.querySelector<HTMLElement>(s.category ? "#szolgaltatok" : "#kategoriak");
-    if (!target) return;
-    /* Hová kerüljön a cél teteje a fejléc aljához képest (px):
-       – kategóriák: a banner alja (a cél teteje + 24 px) épp a fejléc alja
-         fölé, így a „Válassz kategóriát!” cím fölött és alatt ~egyforma hely;
-       – szolgáltatói lista: a cím (pt-6 = 24 px) kevéssel a fejléc alatt. */
-    scrollToAligned(target, s.category ? -18 : -26, window.matchMedia(REDUCED_QUERY).matches);
-  };
-
   /* A banner alján lévő nyíl: csak lejjebb görget, a választott kategória marad. */
   const scrollDown = () => {
     const target = document.getElementById("kategoriak");
@@ -660,6 +641,7 @@ export function MobileHeroBanner() {
       {SLIDES.map((s, i) => {
         const on = i === index;
         const light = s.tone === "light";
+        const hasCta = s.key === "eskuvo" && loggedIn !== true;
         const animKey = on ? activation : activation - 1;
         return (
           <div
@@ -847,9 +829,10 @@ export function MobileHeroBanner() {
               </span>
             )}
 
-            {/* Szöveg és gomb */}
+            {/* Szöveg; gomb csak az első dián (regisztráció). Gomb nélkül a
+                szöveg a gomb helyének (68 px) feléig lejjebb ül. */}
             <div
-              className={`absolute inset-x-0 px-5 ${s.place === "top" ? "top-0 pt-14" : "bottom-0 pb-16"} ${on ? "mobile-hero-text" : ""}`}
+              className={`absolute inset-x-0 px-5 ${s.place === "top" ? "top-0 pt-[5.625rem]" : hasCta ? "bottom-0 pb-16" : "bottom-0 pb-[6.125rem]"} ${on ? "mobile-hero-text" : ""}`}
             >
               <p
                 className={`text-xs font-bold uppercase tracking-[0.22em] ${light ? "text-gray-600" : "text-white/85"}`}
@@ -869,36 +852,18 @@ export function MobileHeroBanner() {
               <p className={`mt-3 text-[15px] leading-relaxed ${s.overlay === "corner-bottom-light" ? "max-w-[15rem]" : s.key === "fodrasz" ? "max-w-[13rem]" : "max-w-[20rem]"} ${light ? "text-gray-700" : "text-white/90"}`}>
                 {s.blurb}
               </p>
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                {s.key === "eskuvo" && loggedIn === false && (
+              {/* Amíg nem tudjuk, be van-e lépve, a gomb helye üresen megmarad,
+                  hogy a szöveg ne ugorjon meg. */}
+              {hasCta && (
+                <div className="mt-5 flex">
                   <Link
                     href="/auth/register"
-                    className={`${CTA} border border-white/60 bg-white/20 text-white backdrop-blur-md hover:bg-white/30`}
+                    className={`${CTA} border border-white/60 bg-white/20 text-white backdrop-blur-md hover:bg-white/30 ${loggedIn === false ? "" : "invisible"}`}
                   >
                     Regisztráció
                   </Link>
-                )}
-                {s.href ? (
-                  <Link
-                    href={s.href}
-                    className={`${CTA} ${s.colorHover === GOLD ? GLASS_CTA : "mobile-hero-cta text-white shadow-lg"}`}
-                    style={s.colorHover === GOLD ? undefined : { ["--cta" as string]: s.colorHover, ["--cta-hover" as string]: s.color }}
-                  >
-                    {s.cta}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                ) : (
-                  <a
-                    href={s.category ? "#szolgaltatok" : "#kategoriak"}
-                    onClick={(e) => go(e, s)}
-                    className={`${CTA} ${(light ? s.color : s.colorHover) === GOLD ? GLASS_CTA : "mobile-hero-cta text-white shadow-lg"}`}
-                    style={(light ? s.color : s.colorHover) === GOLD ? undefined : { ["--cta" as string]: light ? s.color : s.colorHover, ["--cta-hover" as string]: light ? s.colorHover : s.color }}
-                  >
-                    {s.cta}
-                    <ArrowDown className="h-4 w-4" />
-                  </a>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         );
