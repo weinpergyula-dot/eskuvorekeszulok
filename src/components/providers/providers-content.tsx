@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { SearchX, ChevronDown, LayoutGrid, List, X, type LucideIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { MapViewButton } from "@/components/home/map-view-button";
-import { LoadMore } from "@/components/providers/load-more";
+import { addPagingParams, ListEnd, pagedItems, useListPaging } from "@/components/providers/list-paging";
 import { ProviderRow, ProviderTile } from "./provider-tile";
 import { MeghivoPromoCard } from "./meghivo-promo-card";
 import type { Provider, ServiceCategory } from "@/lib/types";
@@ -199,9 +199,6 @@ function seededShuffle<T>(items: T[], seed: number): T[] {
   return out;
 }
 
-/** Ennyi szolgáltató látszik elsőre, és ennyivel bővül a lista görgetéskor. */
-const PAGE = 10;
-
 // ── Providers list ──────────────────────────────────────────────────────────
 /** Kisbetűs, ékezet nélküli alak a kereséshez („Fotós” → „fotos”). */
 function normalizeSearch(text: string): string {
@@ -243,12 +240,7 @@ export function ProvidersContent({
     return Number.isInteger(fromUrl) && fromUrl > 0 ? fromUrl : Math.floor(Math.random() * 1e9) + 1;
   });
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  /* A kibontott lista hossza a profil-linkekkel utazik, hogy a Vissza gomb
-     ugyanahhoz a kártyához hozhasson. */
-  const [visible, setVisible] = useState(() => {
-    const n = Number(searchParams.get("mutat"));
-    return Number.isInteger(n) && n > PAGE ? n : PAGE;
-  });
+  const listTopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? null));
@@ -275,12 +267,8 @@ export function ProvidersContent({
   }, []);
 
   // Új szűrésnél vagy rendezésnél a lista újra az elejéről indul.
-  const filterKey = JSON.stringify([category, sortBy, query]);
-  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
-  if (filterKey !== prevFilterKey) {
-    setPrevFilterKey(filterKey);
-    setVisible(PAGE);
-  }
+  const paging = useListPaging(JSON.stringify([category, sortBy, query]));
+  const { visible, page } = paging;
 
   /* A listázás aktuális állapota. A szűrők a címsorba is bekerülnek, és a
      szolgáltatói kártyák linkjei is magukkal viszik – így a részletes
@@ -298,9 +286,9 @@ export function ProvidersContent({
   const backQuery = useMemo(() => {
     const qs = new URLSearchParams(listQuery);
     if (sortBy === "default") qs.set("sor", String(orderSeed));
-    if (visible > PAGE) qs.set("mutat", String(visible));
+    addPagingParams(qs, { visible, page });
     return qs.toString();
-  }, [listQuery, sortBy, orderSeed, visible]);
+  }, [listQuery, sortBy, orderSeed, visible, page]);
 
   const listUrl = `${pathname}${backQuery ? `?${backQuery}` : ""}${pathname === "/" ? "#szolgaltatok" : ""}`;
 
@@ -387,7 +375,7 @@ export function ProvidersContent({
       {hideCategoryPills && <div className="mb-5 hidden w-80 lg:block"><MapViewButton /></div>}
 
       {/* ── Controls ── */}
-      <div className="mb-6">
+      <div ref={listTopRef} className="mb-6">
         {/* Desktop: title left, view + sort right */}
         <div className="hidden lg:flex items-center justify-between gap-3">
           {/* A főoldalon itt áll a szekció címe (Összes szolgáltató, ill. a
@@ -439,8 +427,8 @@ export function ProvidersContent({
               utána a kiemelt szolgáltatók (a kártyájukon a „Kiemelt
               szolgáltató" címkével), majd a többiek. */}
           <div className={gridCls}>
-            {showHouseOffer && <MeghivoPromoCard listView={viewMode === "list"} />}
-            {combined.slice(0, visible).map((p) => (
+            {showHouseOffer && page === 1 && <MeghivoPromoCard listView={viewMode === "list"} />}
+            {pagedItems(combined, paging).map((p) => (
               viewMode === "list" ? (
                 <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={listUrl} />
               ) : (
@@ -449,7 +437,7 @@ export function ProvidersContent({
             ))}
           </div>
 
-          {combined.length > visible && <LoadMore key={`${filterKey}-${visible}`} setVisible={setVisible} step={PAGE} />}
+          <ListEnd total={combined.length} paging={paging} topRef={listTopRef} />
         </>
       )}
     </div>

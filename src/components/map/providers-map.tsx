@@ -6,7 +6,7 @@ import { ArrowUp, LayoutGrid, MapPin, SearchX, Tag } from "lucide-react";
 import { HungaryMap, MAP_ASPECT } from "./hungary-map";
 import { SettlementSearch } from "./settlement-search";
 import { MeghivoPromoCard } from "@/components/providers/meghivo-promo-card";
-import { LoadMore } from "@/components/providers/load-more";
+import { addPagingParams, ListEnd, pagedItems, useListPaging } from "@/components/providers/list-paging";
 import { ProviderRow } from "@/components/providers/provider-tile";
 import { FilterSelect, SelectionChip } from "@/components/providers/providers-content";
 import { displayCount, HOUSE_CATEGORY, HOUSE_OFFER_COUNT, orderedCategories } from "@/lib/categories";
@@ -17,7 +17,6 @@ import { createClient } from "@/lib/supabase/client";
 import { CATEGORY_LABELS, COUNTIES, type Provider, type ServiceCategory } from "@/lib/types";
 
 const NATIONWIDE = "Országosan";
-const PAGE = 10;
 
 const tier = (f: Provider["featured"]) => (f === "gold" ? 3 : f === "teal" ? 2 : f === "silver" ? 1 : 0);
 const isNationwide = (p: Provider) => (p.counties ?? []).includes(NATIONWIDE);
@@ -54,12 +53,8 @@ export function ProvidersMap({
     const c = searchParams.get("county") ?? "";
     return (COUNTIES as readonly string[]).includes(c) ? c : "";
   });
-  /* A kibontott lista hossza a profil-linkekkel utazik, hogy a Vissza gomb
-     ugyanahhoz a kártyához hozhasson. */
-  const [visible, setVisible] = useState(() => {
-    const n = Number(searchParams.get("mutat"));
-    return Number.isInteger(n) && n > PAGE ? n : PAGE;
-  });
+  const paging = useListPaging(`${category}-${county}`);
+  const sectionRef = useRef<HTMLElement>(null);
   /* A keresett település a lista címében szerepel. A címsorból érkező nevet
      előbb a településlistával ellenőrizzük. */
   const [placeName, setPlaceName] = useState(() => searchParams.get("telepules") ?? "");
@@ -104,12 +99,11 @@ export function ProvidersMap({
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
 
-  const changeCategory = (c: string) => { setCategory(c); setVisible(PAGE); };
+  const changeCategory = (c: string) => setCategory(c);
   const changeCounty = (c: string, s: Settlement | null = null) => {
     setCounty(c);
     setPlace(s);
     setPlaceName(s?.name ?? "");
-    setVisible(PAGE);
     setEditing(false);
     if (c) setSelection((n) => n + 1);
   };
@@ -135,7 +129,7 @@ export function ProvidersMap({
   }, [mapQuery, placeName, place]);
 
   const backQuery = new URLSearchParams(mapQuery);
-  if (visible > PAGE) backQuery.set("mutat", String(visible));
+  addPagingParams(backQuery, paging);
   const backTo = `/terkep${backQuery.size ? `?${backQuery}` : ""}`;
 
   /* Kiemeltek elöl, utána a kiszolgálótól kapott (legújabb elöl) sorrend. */
@@ -247,7 +241,7 @@ export function ProvidersMap({
             Válassz megyét a térképen, vagy keress rá egy településre a szolgáltatók listájához.
           </p>
         ) : (
-          <section aria-live="polite">
+          <section ref={sectionRef} aria-live="polite">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-[20px] font-bold text-gray-900">
                 Elérhető szolgáltatók
@@ -268,12 +262,12 @@ export function ProvidersMap({
             ) : (
               <>
                 <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-                  {house > 0 && <MeghivoPromoCard listView />}
-                  {list.slice(0, visible).map((p) => (
+                  {house > 0 && paging.page === 1 && <MeghivoPromoCard listView />}
+                  {pagedItems(list, paging).map((p) => (
                     <ProviderRow key={p.id} provider={p} isOwner={!!currentUserId && currentUserId === p.user_id} backTo={backTo} />
                   ))}
                 </div>
-                {list.length > visible && <LoadMore key={`${category}-${county}-${visible}`} setVisible={setVisible} step={PAGE} />}
+                <ListEnd total={list.length} paging={paging} topRef={sectionRef} />
               </>
             )}
           </section>
