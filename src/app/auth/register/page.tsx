@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FloatingInput, FloatingTextarea } from "@/components/ui/floating-input";
 import { Label } from "@/components/ui/label";
 import { COUNTIES, CATEGORY_LABELS, type ServiceCategory } from "@/lib/types";
+import { IntroVideo } from "@/components/intro-video";
 import { PageHeader } from "@/components/layout/page-header";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { UserRound, Briefcase, ImagePlus, X, CheckCircle2, Link2Off, ArrowLeft, ChevronRight, FileText, type LucideIcon } from "lucide-react";
@@ -801,6 +802,8 @@ function RegisterContent() {
                 onClick={() => { setRole("provider"); setStep("basic"); router.replace("/auth/register?type=provider"); }}
               />
           </div>
+
+          <IntroVideo video="szolgaltatoknak" />
 
           <p className="text-center text-lg text-gray-900 mt-4">
             Már van fiókod?{" "}
