@@ -395,7 +395,7 @@ export function AdminContent({ totalUsers, totalApproved, totalVisitors, pending
       {/* Home page visits */}
       {filter === "visits" && (
         <section>
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">Főoldal látogatottsága</h2>
+          <h2 className="text-lg font-semibold text-gray-900 mb-1">Oldalak látogatottsága</h2>
           <p className="text-sm text-gray-400 mb-4">Egyedi IP-címek napi és heti bontásban.</p>
           <VisitsSection />
         </section>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw, ChevronDown, ChevronUp, Monitor, Smartphone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_TRACKED_PATH, TRACKED_PAGES } from "@/lib/tracked-paths";
+import { DEFAULT_TRACKED_PATH, TRACKED_PAGES, TRACKED_VIDEOS } from "@/lib/tracked-paths";
 
 interface DailyPoint { date: string; uniqueIps: number; newIps: number; hits: number }
 interface WeeklyPoint { weekStart: string; uniqueIps: number; newIps: number; hits: number }
@@ -84,7 +84,7 @@ function formatTime(iso: string): string {
 }
 
 /** A mai látogatók listája: eszköz, időpont, belépett / kijelentkezett. */
-function TodayList({ path }: { path: string }) {
+function TodayList({ path, emptyText }: { path: string; emptyText: string }) {
   const [visits, setVisits] = useState<TodayVisit[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -103,7 +103,7 @@ function TodayList({ path }: { path: string }) {
       <div className="w-6 h-6 border-4 border-gray-200 border-t-[#84AAA6] rounded-full animate-spin" />
     </div>
   );
-  if (visits.length === 0) return <p className="text-sm text-gray-500">Ma még nem volt látogató.</p>;
+  if (visits.length === 0) return <p className="text-sm text-gray-500">{emptyText}</p>;
 
   return (
     <div className="rounded-[22px] ring-1 ring-black/5 shadow-[0_14px_30px_-24px_rgba(20,45,42,0.55)] bg-white divide-y divide-gray-100 overflow-hidden">
@@ -178,6 +178,52 @@ function Bars({ points }: { points: { key: string; label: string; value: number;
   );
 }
 
+const isVideoPath = (path: string) => TRACKED_VIDEOS.some((v) => v.path === path);
+
+function fetchStats(path: string): Promise<VisitStats | null> {
+  return fetch(`/api/admin/visits?path=${encodeURIComponent(path)}`)
+    .then((r) => (r.ok ? (r.json() as Promise<VisitStats>) : null))
+    .catch(() => null);
+}
+
+/** A két bemutató videó egymás mellett: hányan nézték meg összesen. A
+    kiválasztott videó részletes számai alatta látszanak. */
+function VideoPicker({ path, refreshKey, onSelect }: { path: string; refreshKey: number; onSelect: (path: string) => void }) {
+  const [viewers, setViewers] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let alive = true;
+    for (const v of TRACKED_VIDEOS) {
+      fetchStats(v.path).then((s) => {
+        if (alive && s?.available) setViewers((prev) => ({ ...prev, [v.path]: s.summary.allTime }));
+      });
+    }
+    return () => { alive = false; };
+  }, [refreshKey]);
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+      {TRACKED_VIDEOS.map((v) => {
+        const active = v.path === path;
+        return (
+          <button
+            key={v.path}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onSelect(v.path)}
+            className={`rounded-[18px] border p-3 text-left transition-colors cursor-pointer ${
+              active ? "border-[#5C8480] bg-[#F0F6F5]" : "border-gray-200 bg-white hover:border-[#84AAA6]"
+            }`}
+          >
+            <span className="block text-sm font-medium text-gray-900">{v.label}</span>
+            <span className="mt-0.5 block text-sm text-gray-500">{viewers[v.path] ?? "–"} néző</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function VisitsSection() {
   const [path, setPath] = useState<string>(DEFAULT_TRACKED_PATH);
   const [stats, setStats] = useState<VisitStats | null>(null);
@@ -187,13 +233,16 @@ export function VisitsSection() {
   const [showToday, setShowToday] = useState(false);
   const [todayKey, setTodayKey] = useState(0);
 
-  const fetchStats = useCallback(
-    (p: string): Promise<VisitStats | null> =>
-      fetch(`/api/admin/visits?path=${encodeURIComponent(p)}`)
-        .then((r) => (r.ok ? (r.json() as Promise<VisitStats>) : null))
-        .catch(() => null),
-    []
-  );
+  const todayRef = useRef<HTMLElement>(null);
+  const isVideo = isVideoPath(path);
+
+  /* Mobilon a számok alatt nyíló lista könnyen a képernyő alá esik, ezért
+     megnyitáskor odagörgetünk. */
+  useEffect(() => {
+    if (!showToday || window.matchMedia("(min-width: 768px)").matches) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    todayRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [showToday]);
 
   useEffect(() => {
     let alive = true;
@@ -203,7 +252,7 @@ export function VisitsSection() {
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [fetchStats, path]);
+  }, [path]);
 
   const selectPath = (next: string) => {
     if (next === path) return;
@@ -223,21 +272,32 @@ export function VisitsSection() {
   };
 
   const tabs = (
-    <div className="flex flex-wrap gap-1 rounded-full border border-gray-200 bg-white p-1">
-      {TRACKED_PAGES.map((page) => (
+    <div className="space-y-3">
+      <div className="flex gap-1 rounded-full border border-gray-200 bg-white p-1">
+        {TRACKED_PAGES.map((page) => (
+          <button
+            key={page.path}
+            onClick={() => selectPath(page.path)}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
+              path === page.path
+                ? "tile-cta text-white"
+                : "text-gray-600 hover:bg-[#84AAA6]/10 hover:text-[#5C8480]"
+            }`}
+          >
+            {page.label}
+            <span className="ml-1.5 hidden font-mono text-[11px] opacity-70 sm:inline">{page.path}</span>
+          </button>
+        ))}
         <button
-          key={page.path}
-          onClick={() => selectPath(page.path)}
+          onClick={() => { if (!isVideo) selectPath(TRACKED_VIDEOS[0].path); }}
           className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
-            path === page.path
-              ? "tile-cta text-white"
-              : "text-gray-600 hover:bg-[#84AAA6]/10 hover:text-[#5C8480]"
+            isVideo ? "tile-cta text-white" : "text-gray-600 hover:bg-[#84AAA6]/10 hover:text-[#5C8480]"
           }`}
         >
-          {page.label}
-          <span className="ml-1.5 font-mono text-[11px] opacity-70">{page.path}</span>
+          Videók
         </button>
-      ))}
+      </div>
+      {isVideo && <VideoPicker path={path} refreshKey={todayKey} onSelect={selectPath} />}
     </div>
   );
 
@@ -297,7 +357,7 @@ export function VisitsSection() {
 
       <div className="flex items-start justify-between gap-4">
         <p className="text-sm text-gray-500">
-          Összes megnyitás:{" "}
+          {isVideo ? "Összes lejátszás" : "Összes megnyitás"}:{" "}
           <span className="font-semibold text-gray-700">{stats.summary.totalHits}</span>
         </p>
         <Button size="sm" variant="outline" onClick={refresh} disabled={loading} className="gap-1.5 cursor-pointer h-8 text-xs shrink-0">
@@ -357,9 +417,13 @@ export function VisitsSection() {
       </div>
 
       {showToday && (
-        <section>
-          <h3 className="text-base font-semibold text-gray-900 mb-3">Mai látogatók</h3>
-          <TodayList key={`${path}-${todayKey}`} path={path} />
+        <section ref={todayRef} className="scroll-mt-24">
+          <h3 className="text-base font-semibold text-gray-900 mb-3">{isVideo ? "Ma megnézték" : "Mai látogatók"}</h3>
+          <TodayList
+            key={`${path}-${todayKey}`}
+            path={path}
+            emptyText={isVideo ? "Ezt a videót ma még senki nem nézte meg." : "Ma még nem volt látogató."}
+          />
         </section>
       )}
 
