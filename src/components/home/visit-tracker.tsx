@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { trackVisit } from "@/lib/track-visit";
 
 /**
  * Az oldal megnyitásakor küld egy jelzést a szervernek, ami az IP-cím
@@ -14,12 +15,7 @@ export function VisitTracker({ path }: { path: string }) {
   useEffect(() => {
     if (sent.current) return; // React StrictMode dupla mountja ellen
     sent.current = true;
-    fetch("/api/track/visit", {
-      method: "POST",
-      keepalive: true,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path }),
-    }).catch(() => {});
+    trackVisit(path);
   }, [path]);
 
   return null;

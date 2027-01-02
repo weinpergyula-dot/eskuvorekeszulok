@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Play, X } from "lucide-react";
+import { trackVisit } from "@/lib/track-visit";
 
 const VIDEOS = {
   paroknak: {
@@ -162,6 +163,15 @@ function Player({ video, onClose }: { video: VideoKey; onClose: () => void }) {
   const closeRef = useModal(onClose);
   const [variant] = useState(() => (window.matchMedia("(min-width: 768px)").matches ? "desktop" : "mobil"));
   const src = `/video/${video}-${variant}`;
+
+  /* Megtekintés az admin látogatottsághoz; a ref a StrictMode dupla
+     mountja ellen véd. */
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (tracked.current) return;
+    tracked.current = true;
+    trackVisit(`/video/${video}`);
+  }, [video]);
 
   /* A háttérzene ne szóljon bele a videóba. */
   useEffect(() => {
