@@ -6,6 +6,7 @@ import { CategoryQuickTiles } from "@/components/home/category-quick-tiles";
 import { ProvidersSectionTitle } from "@/components/home/providers-section-title";
 import { SettlementPanel } from "@/components/home/settlement-panel";
 import { VisitTracker } from "@/components/home/visit-tracker";
+import { IntroVideo } from "@/components/intro-video";
 import { HomeLoader } from "@/components/home/home-loader";
 import { getApprovedProviders } from "@/lib/approved-providers";
 
@@ -50,6 +51,7 @@ export default async function HomePage() {
       <div className="bg-white">
         <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8 lg:py-4">
           <SettlementPanel />
+          <IntroVideo video="paroknak" className="mt-4 lg:mx-auto lg:max-w-2xl" />
         </div>
       </div>
 

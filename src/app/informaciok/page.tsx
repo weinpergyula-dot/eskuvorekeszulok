@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/layout/page-header";
 import { Info, Heart, Search, Star, Briefcase, UserRound, ImagePlus, Bell, ShieldCheck, Send, Inbox } from "lucide-react";
+import { IntroVideo } from "@/components/intro-video";
 import { WhyRegister } from "@/components/why-register";
 
 export const metadata = {
@@ -59,6 +60,7 @@ export default function InformaciokPage() {
           <p className="text-gray-600 text-base mb-5">
             Ha esküvőre készülsz és a legjobb szakembereket keresed, az alábbi funkciók állnak rendelkezésedre:
           </p>
+          <IntroVideo video="paroknak" className="mb-4" />
           <div className="grid sm:grid-cols-2 gap-4">
             <FeatureCard
               icon={Search}
@@ -95,6 +97,7 @@ export default function InformaciokPage() {
           <p className="text-gray-600 text-base mb-5">
             Ha esküvői szakember vagy és szeretnéd, hogy megtaláljanak a párok, az alábbiak várnak rád:
           </p>
+          <IntroVideo video="szolgaltatoknak" className="mb-4" />
           <div className="grid sm:grid-cols-2 gap-4">
             <FeatureCard
               icon={UserRound}
